@@ -23,6 +23,7 @@ unpacked extensions.
 The release contains separate assets similar to:
 
 ```text
+copy-tab-urls-v1.2.0.zip
 npmjs-to-npmx-v1.2.0.zip
 page-screenshot-v1.2.0.zip
 reading-list-manager-v1.2.0.zip

@@ -1,5 +1,22 @@
 export const archives = [
   {
+    extension: "copy-tab-urls",
+    archive: "copy-tab-urls.zip",
+    page: "popup.html",
+    files: [
+      "manifest.json",
+      "popup.html",
+      "popup.css",
+      "popup.js",
+      "copy.js",
+      "icons/icon.svg",
+      "icons/icon-16.png",
+      "icons/icon-32.png",
+      "icons/icon-48.png",
+      "icons/icon-128.png",
+    ],
+  },
+  {
     extension: "npmjs-to-npmx",
     archive: "npmjs-to-npmx.zip",
     page: "popup.html",
