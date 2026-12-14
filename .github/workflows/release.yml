@@ -100,6 +100,17 @@ jobs:
 
       - name: Publish GitHub release
         run: |
+          if [[ "$EXISTING_TAG" == "true" ]]; then
+            # Older candidates may predate the verifier. Use the workflow commit.
+            git show "$GITHUB_SHA:scripts/verify-release.mjs" > "$RUNNER_TEMP/verify-release.mjs"
+            node "$RUNNER_TEMP/verify-release.mjs"
+            echo "Verified $RELEASE_TAG and all assets. No changes made." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          elif [[ "$EXISTING_TAG" != "false" ]]; then
+            echo "Missing or invalid release tag status." >&2
+            exit 1
+          fi
+
           shopt -s nullglob
           assets=("$RELEASE_ASSET_DIRECTORY"/*)
           if (( ${#assets[@]} == 0 )); then
@@ -123,6 +134,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          EXISTING_TAG: ${{ steps.version.outputs.existing }}
           RELEASE_SHA: ${{ steps.version.outputs.sha }}
           CANDIDATE_TAG: ${{ steps.version.outputs.candidate_tag }}
           PREVIOUS_STABLE_TAG: ${{ steps.version.outputs.previous_stable_tag }}
