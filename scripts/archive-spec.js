@@ -62,8 +62,8 @@ export const archives = [
     ],
   },
   {
-    extension: "export-saved-groups",
-    archive: "export-saved-groups.zip",
+    extension: "saved-group-exporter",
+    archive: "saved-group-exporter.zip",
     files: [
       "manifest.json",
       "background.js",

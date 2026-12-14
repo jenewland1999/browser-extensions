@@ -1,5 +1,5 @@
 {
-  "name": "@browser-extensions/export-saved-groups",
+  "name": "@browser-extensions/saved-group-exporter",
   "version": "1.0.0",
   "private": true,
   "description": "Export saved tab groups from a local Chromium snapshot.",
