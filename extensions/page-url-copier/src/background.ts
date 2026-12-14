@@ -21,9 +21,31 @@ async function writeClipboard(text: string): Promise<void> {
   }
 }
 
+const resets = new Map<number, ReturnType<typeof setTimeout>>();
+
+async function checkShortcuts() {
+  const commands = await chrome.commands.getAll();
+  const missing = ["copy-url", "copy-full-url"].filter(
+    (name) => !commands.some((command) => command.name === name && command.shortcut),
+  );
+  const title = missing.length
+    ? "Assign " + missing.join(" and ") + " at chrome://extensions/shortcuts"
+    : "Copy Page URL";
+  await chrome.action.setTitle({ title });
+  await chrome.action.setBadgeText({ text: missing.length ? "?" : "" });
+}
+
+chrome.runtime.onInstalled.addListener(checkShortcuts);
+chrome.runtime.onStartup.addListener(checkShortcuts);
+chrome.tabs.onRemoved.addListener((tabId) => {
+  clearTimeout(resets.get(tabId));
+  resets.delete(tabId);
+});
+
 let pending = Promise.resolve();
 
 function copy(tab: chrome.tabs.Tab | undefined, includeQuery: boolean): void {
+  void checkShortcuts();
   // Serialise rapid shortcuts so they never compete for the offscreen document.
   pending = pending
     .then(async () => {
@@ -36,10 +58,16 @@ function copy(tab: chrome.tabs.Tab | undefined, includeQuery: boolean): void {
           badge = "✓";
         }
       } finally {
+        clearTimeout(resets.get(tabId));
+        resets.delete(tabId);
         await chrome.action.setBadgeText({ tabId, text: badge });
-        setTimeout(() => {
-          void chrome.action.setBadgeText({ tabId, text: "" }).catch(() => {});
-        }, 1500);
+        resets.set(
+          tabId,
+          setTimeout(() => {
+            resets.delete(tabId);
+            void chrome.action.setBadgeText({ tabId }).catch(() => {});
+          }, 1500),
+        );
       }
     })
     .catch(() => {});

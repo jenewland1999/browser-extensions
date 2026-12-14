@@ -3,17 +3,17 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { pageUrl } from "../dist/url.js";
 
-test("Shift includes the query on each platform", async () => {
+test("assigns distinct shortcuts without overriding macOS underline", async () => {
   const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
   assert.deepEqual(manifest.permissions, ["activeTab", "clipboardWrite", "offscreen"]);
   assert.equal(manifest.host_permissions, undefined);
   assert.deepEqual(manifest.commands["copy-url"].suggested_key, {
     default: "Alt+U",
-    mac: "Command+U",
+    mac: "Command+Shift+U",
   });
   assert.deepEqual(manifest.commands["copy-full-url"].suggested_key, {
     default: "Alt+Shift+U",
-    mac: "Command+Shift+U",
+    mac: "Command+Shift+Y",
   });
 });
 

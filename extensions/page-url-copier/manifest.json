@@ -26,14 +26,14 @@
     "copy-url": {
       "suggested_key": {
         "default": "Alt+U",
-        "mac": "Command+U"
+        "mac": "Command+Shift+U"
       },
       "description": "Copy page URL without the query string"
     },
     "copy-full-url": {
       "suggested_key": {
         "default": "Alt+Shift+U",
-        "mac": "Command+Shift+U"
+        "mac": "Command+Shift+Y"
       },
       "description": "Copy page URL with the query string"
     }

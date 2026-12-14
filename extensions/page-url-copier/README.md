@@ -1,15 +1,18 @@
 # Copy Page URL
 
 Click the toolbar icon or use the shortcut to copy the current page URL without
-its query string. Hold Shift with the shortcut to keep the complete URL.
+its query string. Use the second shortcut to keep the complete URL.
 Both forms preserve the fragment, including any question marks after `#`.
 
 | Action        | macOS               | Windows and Linux |
 | ------------- | ------------------- | ----------------- |
-| Without query | Command + U         | Alt + U           |
-| With query    | Command + Shift + U | Alt + Shift + U   |
+| Without query | Command + Shift + U | Alt + U           |
+| With query    | Command + Shift + Y | Alt + Shift + U   |
 
-Change shortcuts at `chrome://extensions/shortcuts` if a key is already in use.
+The macOS defaults leave Command + U available for underline. A **?** badge
+means a shortcut is unassigned. Hover over the icon for details and set
+the shortcut at `chrome://extensions/shortcuts`. Check this page after
+upgrading if Chrome has retained your previous shortcut assignments.
 The toolbar badge shows ✓ for success or ! if copying failed. Use the full
 URL for pages that rely on query parameters, such as search results.
 
