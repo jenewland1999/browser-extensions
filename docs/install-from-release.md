@@ -28,6 +28,7 @@ npmjs-to-npmx-v1.2.0.zip
 page-screenshot-v1.2.0.zip
 page-url-copier-v1.2.0.zip
 reading-list-manager-v1.2.0.zip
+saved-group-exporter-v1.2.0.zip
 servicenow-advanced-service-view-v1.2.0.zip
 tessera-v1.2.0.zip
 SHA256SUMS

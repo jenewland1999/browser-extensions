@@ -12,6 +12,7 @@ Turborepo.
 | [`page-screenshot`](extensions/page-screenshot)                                   | Capture viewport and full-page screenshots.                    |
 | [`Copy Page URL`](extensions/page-url-copier)                                     | Copy the current URL with or without its query string.         |
 | [`Reading List`](extensions/reading-list-exporter)                                | Import, export, and clear Chrome Reading List entries.         |
+| [`Export Saved Groups`](extensions/saved-group-exporter)                          | Export saved tab groups from a local Chromium snapshot.        |
 | [`servicenow-advanced-service-view`](extensions/servicenow-advanced-service-view) | Redirect ServiceNow application services to the advanced view. |
 | [`Tessera`](extensions/tessera)                                                   | Build a nested, local-only new tab workspace.                  |
 

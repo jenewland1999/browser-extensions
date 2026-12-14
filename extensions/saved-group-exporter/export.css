@@ -1,0 +1,67 @@
+:root {
+  color-scheme: dark;
+  background: #0c0d0f;
+  color: #f4f3ed;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 680px;
+  margin: 6vh auto;
+  padding: 0 24px;
+}
+h1 {
+  margin: 8px 0;
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+p,
+li {
+  color: #c4c6cc;
+}
+li {
+  margin-bottom: 10px;
+}
+code,
+#status {
+  color: #fdb68d;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 26px 0 8px;
+}
+input {
+  max-width: 100%;
+  font: inherit;
+}
+button,
+input::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  background: #30343a;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  margin: 0 8px 8px 0;
+  padding: 10px 16px;
+}
+#save {
+  background: #fdb68d;
+  color: #0c0d0f;
+}
+button:hover,
+input::file-selector-button:hover {
+  filter: brightness(1.2);
+}
+details {
+  border-top: 1px solid #30343a;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
