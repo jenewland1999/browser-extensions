@@ -1,0 +1,64 @@
+:root {
+  color-scheme: dark;
+  font:
+    13px/1.45 "Avenir Next",
+    Avenir,
+    "Century Gothic",
+    sans-serif;
+  color: #f4f3ed;
+  background: #0c0d0f;
+  --accent: #5eead4;
+}
+
+body {
+  width: 300px;
+  margin: 0;
+}
+
+main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px 10px;
+  padding: 18px;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+
+p {
+  color: #b6bdc7;
+}
+
+button {
+  grid-column: 1 / -1;
+  padding: 9px;
+  border: none;
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 700;
+  color: #0c0d0f;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+button:hover {
+  background: #99f6e4;
+}
+
+button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

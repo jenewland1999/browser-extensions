@@ -7,6 +7,7 @@ Turborepo.
 
 | Extension                                                                         | Description                                                    |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [`Copy Tab URLs`](extensions/copy-tab-urls)                                       | Copy the current window’s tab URLs, one per line.              |
 | [`npmjs-to-npmx`](extensions/npmjs-to-npmx)                                       | Redirect compatible npmjs.com pages to npmx.dev.               |
 | [`page-screenshot`](extensions/page-screenshot)                                   | Capture viewport and full-page screenshots.                    |
 | [`Reading List`](extensions/reading-list-exporter)                                | Import, export, and clear Chrome Reading List entries.         |
