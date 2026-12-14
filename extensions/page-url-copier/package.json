@@ -1,0 +1,21 @@
+{
+  "name": "@browser-extensions/page-url-copier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Copy the current URL with or without its query string.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "lint": "oxlint src scripts test",
+    "test": "pnpm run build && pnpm run test:unit",
+    "test:unit": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=26.13.0 <27"
+  }
+}

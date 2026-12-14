@@ -26,6 +26,7 @@ The release contains separate assets similar to:
 copy-tab-urls-v1.2.0.zip
 npmjs-to-npmx-v1.2.0.zip
 page-screenshot-v1.2.0.zip
+page-url-copier-v1.2.0.zip
 reading-list-manager-v1.2.0.zip
 servicenow-advanced-service-view-v1.2.0.zip
 tessera-v1.2.0.zip

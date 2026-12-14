@@ -62,6 +62,23 @@ export const archives = [
     ],
   },
   {
+    extension: "page-url-copier",
+    archive: "page-url-copier.zip",
+    files: [
+      "manifest.json",
+      "background.js",
+      "url.js",
+      "offscreen.html",
+      "offscreen.js",
+      "icons/icon.svg",
+      "icons/icon-16.png",
+      "icons/icon-32.png",
+      "icons/icon-48.png",
+      "icons/icon-128.png",
+    ],
+    background: true,
+  },
+  {
     extension: "reading-list-exporter",
     archive: "reading-list-manager.zip",
     page: "popup.html",
