@@ -1,5 +1,5 @@
 {
-  "name": "@browser-extensions/copy-page-url",
+  "name": "@browser-extensions/page-url-copier",
   "version": "1.0.0",
   "private": true,
   "description": "Copy the current URL with or without its query string.",

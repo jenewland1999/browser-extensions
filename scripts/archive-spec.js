@@ -45,8 +45,8 @@ export const archives = [
     ],
   },
   {
-    extension: "copy-page-url",
-    archive: "copy-page-url.zip",
+    extension: "page-url-copier",
+    archive: "page-url-copier.zip",
     files: [
       "manifest.json",
       "background.js",

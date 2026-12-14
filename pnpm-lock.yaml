@@ -179,15 +179,6 @@ importers:
         specifier: 2.11.10
         version: 2.11.10
 
-  extensions/copy-page-url:
-    devDependencies:
-      '@types/chrome':
-        specifier: 0.3.7
-        version: 0.3.7
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
-
   extensions/npmjs-to-npmx:
     devDependencies:
       '@types/chrome':
@@ -198,6 +189,15 @@ importers:
         version: 7.0.2
 
   extensions/page-screenshot:
+    devDependencies:
+      '@types/chrome':
+        specifier: 0.3.7
+        version: 0.3.7
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
+  extensions/page-url-copier:
     devDependencies:
       '@types/chrome':
         specifier: 0.3.7
