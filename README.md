@@ -9,6 +9,7 @@ Turborepo.
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | [`npmjs-to-npmx`](extensions/npmjs-to-npmx)                                       | Redirect compatible npmjs.com pages to npmx.dev.               |
 | [`page-screenshot`](extensions/page-screenshot)                                   | Capture viewport and full-page screenshots.                    |
+| [`Copy Page URL`](extensions/copy-page-url)                                       | Copy the current URL with or without its query string.         |
 | [`Reading List`](extensions/reading-list-exporter)                                | Import, export, and clear Chrome Reading List entries.         |
 | [`servicenow-advanced-service-view`](extensions/servicenow-advanced-service-view) | Redirect ServiceNow application services to the advanced view. |
 | [`Tessera`](extensions/tessera)                                                   | Build a nested, local-only new tab workspace.                  |
