@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -14,6 +14,7 @@ import {
   parseStableTag,
   recommendedBump,
 } from "../scripts/release-version.js";
+import { verifyRelease } from "../scripts/verify-release.mjs";
 import { releaseAssetName, validateReleaseMetadata } from "../scripts/build-release.js";
 
 const releaseVersionScript = fileURLToPath(
@@ -101,7 +102,7 @@ test("validates release build metadata and asset names", () => {
 test("calculates and promotes a canary from git history", () => {
   const directory = mkdtempSync(join(tmpdir(), "browser-extensions-release-"));
   const run = (command, arguments_) =>
-    execFileSync(command, arguments_, { cwd: directory, encoding: "utf8" });
+    execFileSync(command, arguments_, { cwd: directory, encoding: "utf8", stdio: "pipe" });
 
   try {
     run("git", ["init", "--initial-branch=main"]);
@@ -117,24 +118,85 @@ test("calculates and promotes a canary from git history", () => {
     const canary = outputMap(
       run(process.execPath, [releaseVersionScript, "canary", "--ref", "HEAD"]),
     );
+    assert.equal(canary.existing, "false");
     assert.equal(canary.tag, "v1.3.0-canary.3");
     assert.equal(canary.browser_version, "1.2.3.2");
 
+    const retryCanary = () =>
+      outputMap(run(process.execPath, [releaseVersionScript, "canary", "--ref", "HEAD"]));
+    run("git", ["tag", "v1.4.0-canary.3"]);
+    assert.throws(retryCanary, /different canary/);
+    run("git", ["tag", "-d", "v1.4.0-canary.3"]);
+    run("git", ["tag", canary.tag, "HEAD^"]);
+    assert.throws(retryCanary, /different commit/);
+    run("git", ["tag", "-d", canary.tag]);
     run("git", ["tag", canary.tag]);
-    const stable = outputMap(
-      run(process.execPath, [
-        releaseVersionScript,
-        "stable",
-        "--candidate",
-        canary.tag,
-        "--main-ref",
-        "HEAD",
-      ]),
-    );
+    assert.deepEqual(retryCanary(), { ...canary, existing: "true" });
+    const retryStable = () =>
+      outputMap(
+        run(process.execPath, [
+          releaseVersionScript,
+          "stable",
+          "--candidate",
+          canary.tag,
+          "--main-ref",
+          "HEAD",
+        ]),
+      );
+    const stable = retryStable();
     assert.equal(stable.tag, "v1.3.0");
     assert.equal(stable.browser_version, "1.3.0");
     assert.equal(stable.candidate_tag, canary.tag);
+    assert.equal(stable.existing, "false");
+    run("git", ["tag", stable.tag]);
+    assert.deepEqual(retryStable(), { ...stable, existing: "true" });
+    assert.deepEqual(retryCanary(), { ...canary, existing: "true" });
+    run("git", ["commit", "--allow-empty", "-m", "fix: later patch"]);
+    run("git", ["tag", "v1.3.1"]);
+    assert.deepEqual(retryStable(), { ...stable, existing: "true" });
+    run("git", ["tag", "-d", stable.tag]);
+    assert.throws(retryStable, /stale/);
+    run("git", ["tag", stable.tag]);
+    assert.throws(retryStable, /different commit/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("only accepts complete, published releases with matching type and digests", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "retry-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const tag = "v1.2.3-canary.4";
+  const assets = ["extension.zip", "SHA256SUMS"].map((name) => {
+    writeFileSync(join(directory, name), "abc");
+    return {
+      name,
+      state: "uploaded",
+      digest: "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    };
+  });
+  const release = { tag_name: tag, draft: false, prerelease: true, assets };
+  const verify = (changes) => verifyRelease({ ...release, ...changes }, tag, directory);
+  assert.doesNotThrow(() => verify({}));
+  for (const changes of [
+    { draft: true },
+    { prerelease: false },
+    { tag_name: "v1.2.3" },
+    { assets: assets.slice(1) },
+    { assets: [...assets, assets[0]] },
+  ]) {
+    assert.throws(() => verify(changes));
+  }
+  for (const changes of [
+    { digest: "sha256:wrong" },
+    { state: "open" },
+    { name: "different.zip" },
+  ]) {
+    assert.throws(
+      () => verify({ assets: [{ ...assets[0], ...changes }, assets[1]] }),
+      /extension.zip/,
+    );
+  }
+  writeFileSync(join(directory, "SHA256SUMS"), "changed");
+  assert.throws(() => verify({}), /SHA256SUMS/);
 });

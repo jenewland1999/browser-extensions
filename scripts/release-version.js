@@ -144,8 +144,22 @@ function commitsBetween(fromTag, toRef) {
     });
 }
 
+function existingTag(tag, sha) {
+  if (!tagExists(tag)) return false;
+  if (git(["rev-parse", `refs/tags/${tag}^{commit}`]) !== sha) {
+    throw new Error(`${tag} already points to a different commit.`);
+  }
+  return true;
+}
+
 function calculateCanary(ref) {
-  const previous = latestStable(ref);
+  const sha = git(["rev-parse", `${ref}^{commit}`]);
+  const tags = stableTagsMergedInto(sha);
+  // A retry after promotion must use the original baseline.
+  const promoted =
+    tags.length > 0 && git(["rev-parse", `refs/tags/${tags.at(-1).tag}^{commit}`]) === sha;
+  const previous = tags.at(promoted ? -2 : -1);
+  if (!previous) throw new Error("No previous stable tag is reachable from the release commit.");
   const commits = commitsBetween(previous.tag, ref);
   const canaryNumber = Number(git(["rev-list", "--count", ref]));
   const browserOrdinal = Number(git(["rev-list", "--count", `${previous.tag}..${ref}`]));
@@ -162,8 +176,18 @@ function calculateCanary(ref) {
   const version = `${next.major}.${next.minor}.${next.patch}`;
   const versionName = `${version}-canary.${canaryNumber}`;
 
+  const tag = `v${versionName}`;
+  // A later promotion of an ancestor may change the computed version on retry.
+  const prior = git(["tag", "--points-at", sha])
+    .split("\n")
+    .filter((name) => canaryTagPattern.test(name));
+  if (prior.some((name) => name !== tag))
+    throw new Error(`Commit already has a different canary: ${prior.join(", ")}`);
+  const existing = existingTag(tag, sha);
+  if (promoted && !existing) throw new Error("Cannot publish a new canary for a stable commit.");
   return {
-    tag: `v${versionName}`,
+    tag,
+    existing,
     version,
     version_name: versionName,
     browser_version: chromeCanaryVersion(previous, browserOrdinal),
@@ -172,7 +196,7 @@ function calculateCanary(ref) {
     canary_number: String(canaryNumber),
     browser_ordinal: String(browserOrdinal),
     bump,
-    sha: git(["rev-parse", `${ref}^{commit}`]),
+    sha,
   };
 }
 
@@ -180,7 +204,7 @@ function calculateStable(candidateTag, mainRef) {
   const candidate = parseCanaryTag(candidateTag);
   if (!tagExists(candidateTag)) throw new Error(`Canary tag does not exist: ${candidateTag}`);
 
-  const candidateSha = git(["rev-parse", `${candidateTag}^{commit}`]);
+  const candidateSha = git(["rev-parse", `refs/tags/${candidateTag}^{commit}`]);
   if (!isAncestor(candidateSha, mainRef)) {
     throw new Error(`${candidateTag} is not contained in ${mainRef}.`);
   }
@@ -190,26 +214,25 @@ function calculateStable(candidateTag, mainRef) {
     throw new Error(`Expected ${expected.tag} for ${candidateSha}, not ${candidateTag}.`);
   }
 
+  const existing = existingTag(candidate.stableTag, candidateSha);
   const currentStable = latestStable(mainRef);
-  if (currentStable.tag !== expected.previous_stable_tag) {
+  if (!existing && currentStable.tag !== expected.previous_stable_tag) {
     throw new Error(
       `${candidateTag} is stale: it follows ${expected.previous_stable_tag}, but the current stable tag is ${currentStable.tag}.`,
     );
   }
-  if (compareVersions(candidate, currentStable) <= 0) {
+  if (!existing && compareVersions(candidate, currentStable) <= 0) {
     throw new Error(`${candidateTag} does not advance beyond ${currentStable.tag}.`);
-  }
-  if (tagExists(candidate.stableTag)) {
-    throw new Error(`Stable tag already exists: ${candidate.stableTag}`);
   }
 
   return {
     tag: candidate.stableTag,
+    existing,
     version: candidate.version,
     version_name: candidate.version,
     browser_version: candidate.version,
     candidate_tag: candidateTag,
-    previous_stable_tag: currentStable.tag,
+    previous_stable_tag: expected.previous_stable_tag,
     sha: candidateSha,
   };
 }
@@ -239,7 +262,6 @@ function main() {
 
   if (command === "canary") {
     const outputs = calculateCanary(options.ref ?? "HEAD");
-    if (tagExists(outputs.tag)) throw new Error(`Canary tag already exists: ${outputs.tag}`);
     printOutputs(outputs);
     return;
   }

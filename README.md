@@ -61,6 +61,22 @@ validates every asset before `gh release create` uploads them to a draft and
 publishes it. After publication, its tag and assets are not replaced or edited;
 a corrected build receives a new canary release.
 
+Canary and stable workflows share one release queue. Only one run can calculate
+versions, build and publish at a time. GitHub can hold up to 100 pending runs.
+New pushes do not cancel a release in progress.
+
+### Retrying a release
+
+A retry rebuilds the assets. If the expected tag already points to the same
+commit, the workflow checks the published release type and compares every
+ZIP and `SHA256SUMS` against GitHub's SHA-256 digests. A match succeeds
+without publishing again or changing the latest release.
+
+A conflicting tag, draft, missing release or asset mismatch stops the run.
+Inspect the existing release before retrying. The workflows never overwrite
+or repair published assets. If a later promotion changed the calculated
+canary tag, the workflow refuses to publish a second canary for that commit.
+
 ### Initial version tag
 
 Version calculation requires a stable tag. Before enabling the release
@@ -111,7 +127,8 @@ The workflow only promotes a candidate when all of the following are true:
 - Its commit is contained in `main`.
 - Its tag matches the version calculated for that commit.
 - Its commit contains the current stable tag and is not stale.
-- The corresponding stable tag does not already exist.
+- The corresponding stable tag does not already exist for a new publication.
+  Retries of a completed promotion only verify the existing release.
 
 Promoting `v1.2.0-canary.4` rebuilds the same commit as `v1.2.0`, creates that
 stable tag, generates release notes from the previous stable tag, attaches the
