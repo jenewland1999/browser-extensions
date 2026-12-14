@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Export Saved Groups</title>
+    <link rel="stylesheet" href="export.css" />
+  </head>
+  <body>
+    <main>
+      <img src="icons/icon.svg" width="60" height="60" alt="" />
+      <h1>Export saved tab groups</h1>
+      <p>
+        Read a local copy of your browser’s saved groups, including closed groups. Your saved tabs
+        stay closed and the snapshot stays on this device.
+      </p>
+      <ol>
+        <li>
+          Copy <strong>Profile Path</strong> from <code>chrome://version</code>. In Finder, press
+          ⇧⌘G and paste the path.
+        </li>
+        <li>
+          Quit Chrome completely (⌘Q on macOS). In that profile, copy the
+          <code>LevelDB</code> folder inside <code>Sync Data</code> to a private, local folder.
+        </li>
+        <li>
+          Reopen this extension and select the copied <code>LevelDB</code> folder. It can contain
+          sensitive data. Delete the copy after checking your export.
+        </li>
+      </ol>
+      <label for="folder">Snapshot folder</label>
+      <input type="file" id="folder" webkitdirectory />
+      <p role="status" id="status"></p>
+      <section hidden>
+        <button id="save">Save grouped JSON</button>
+        <button id="copy">Copy all URLs</button>
+        <p>
+          Check the counts before making changes in your browser. Shared groups and unsaved tabs are
+          excluded.
+        </p>
+        <div id="list"></div>
+      </section>
+    </main>
+    <script type="module" src="export.js"></script>
+  </body>
+</html>
