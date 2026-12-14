@@ -11,8 +11,10 @@ on:
 permissions:
   contents: write
 
+# Share one queue across both workflows, including version calculation.
 concurrency:
-  group: stable-release
+  group: release
+  queue: max
   cancel-in-progress: false
 
 jobs:

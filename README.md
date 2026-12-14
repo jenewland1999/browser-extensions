@@ -61,6 +61,10 @@ validates every asset before `gh release create` uploads them to a draft and
 publishes it. After publication, its tag and assets are not replaced or edited;
 a corrected build receives a new canary release.
 
+Canary and stable workflows share one release queue. Only one run can calculate
+versions, build and publish at a time. GitHub can hold up to 100 pending runs.
+New pushes do not cancel a release in progress.
+
 ### Initial version tag
 
 Version calculation requires a stable tag. Before enabling the release
