@@ -20,16 +20,21 @@ folder.addEventListener("change", async () => {
       status.textContent = "Select only the copied LevelDB folder.";
       return;
     }
-    const { groups, skipped } = readGroups(await savedRecords(files));
+    const { groups, skipped, orphaned } = readGroups(await savedRecords(files));
     const urls = groups.flatMap((group) => group.tabs.map((tab) => tab.url));
+    const warnings = [
+      orphaned ? `Excluded ${orphaned} tabs without a saved group.` : "",
+      skipped ? `Skipped ${skipped} unreadable records.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     if (!urls.length) {
       status.textContent =
-        "No saved tab URLs found. Check the profile and folder. This browser may use a different storage format.";
+        "No saved tab URLs found. Check the profile and folder. This browser may use a different storage format. " +
+        warnings;
       return;
     }
-    status.textContent =
-      `${groups.length} groups · ${urls.length} URLs` +
-      (skipped ? ` · Skipped ${skipped} unreadable records` : "");
+    status.textContent = `${groups.length} groups · ${urls.length} URLs` + " " + warnings;
     for (const group of groups) {
       const details = document.createElement("details");
       const summary = document.createElement("summary");
@@ -55,15 +60,15 @@ folder.addEventListener("change", async () => {
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(urls.join("\n"));
-        status.textContent = `Copied ${urls.length} URLs from ${groups.length} groups.`;
+        status.textContent = `Copied ${urls.length} URLs from ${groups.length} groups. ${warnings}`;
       } catch {
-        status.textContent = "Clipboard unavailable. Save the grouped JSON instead.";
+        status.textContent = "Clipboard unavailable. Save the grouped JSON instead. " + warnings;
       }
     };
     section.hidden = false;
   } catch {
     status.textContent =
-      "Couldn’t read this snapshot. Check that the browser was closed when you copied the folder.";
+      "Snapshot incomplete, damaged or unsupported. Quit Chrome and copy the entire LevelDB folder again. No export was created.";
   } finally {
     folder.disabled = false;
     folder.value = "";

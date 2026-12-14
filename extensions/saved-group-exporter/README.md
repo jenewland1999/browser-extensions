@@ -38,5 +38,10 @@ sequence number. It supports uncompressed and Snappy tables. It only decodes
 saved group payloads using Chromium's
 [local wrapper](https://github.com/chromium/chromium/blob/main/components/saved_tab_groups/proto/saved_tab_group_data.proto)
 and [group schema](https://github.com/chromium/chromium/blob/main/components/sync/protocol/saved_tab_group_specifics.proto).
-Use a complete, trusted snapshot. The reader does not validate database checksums
-or repair damaged files.
+
+The exporter checks for the transaction logs and tables named by the manifest,
+verifies table sizes and footer signatures, and validates CRC32C checksums on
+log records and table blocks. Missing required files or failed checks stop
+the export. The preview reports tabs without a matching group separately and
+excludes them from both outputs. A consistent snapshot can still be out of
+date, so check the results against Chrome before deleting any groups.

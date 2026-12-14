@@ -36,6 +36,7 @@ interface Tab {
 
 export function readGroups(records: Uint8Array[]) {
   const groups = new Map<string, { title: string; tabs: Tab[] }>();
+  const headers = new Set<string>();
   let skipped = 0;
   function group(id: string) {
     if (!id) throw new Error("Missing group ID");
@@ -49,8 +50,11 @@ export function readGroups(records: Uint8Array[]) {
       const entity = fields(payload);
       const header = entity.strings.get(4),
         entry = entity.strings.get(5);
-      if (header) group(entity.text(1)).title = fields(header).text(2);
-      else if (entry) {
+      if (header) {
+        const id = entity.text(1);
+        group(id).title = fields(header).text(2);
+        headers.add(id);
+      } else if (entry) {
         const tab = fields(entry);
         const url = tab.text(3);
         if (!url || /[\r\n]/.test(url)) throw new Error("Missing URL");
@@ -64,7 +68,15 @@ export function readGroups(records: Uint8Array[]) {
       skipped++;
     }
   }
+  // A tab can precede its parent in storage. Resolve orphans only after the last record.
+  let orphaned = 0;
+  for (const [id, item] of groups) {
+    if (!headers.has(id)) {
+      orphaned += item.tabs.length;
+      groups.delete(id);
+    }
+  }
   const result = [...groups.values()];
   for (const item of result) item.tabs.sort((a, b) => a.position - b.position);
-  return { groups: result, skipped };
+  return { groups: result, skipped, orphaned };
 }

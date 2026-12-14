@@ -41,6 +41,21 @@ function join(parts: Uint8Array[]) {
   return result;
 }
 
+// LevelDB masks Castagnoli CRCs before storing them in little-endian order.
+const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let i = 0; i < 8; i++) value = (value >>> 1) ^ (value & 1 ? 0x82f63b78 : 0);
+  return value;
+});
+
+function verifyChecksum(bytes: Uint8Array, expected: number) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255]!;
+  crc = ~crc;
+  const masked = (((crc >>> 15) | (crc << 17)) + 0xa282ead8) >>> 0;
+  if (masked !== expected) throw new Error("Checksum mismatch");
+}
+
 // A logical write can span several 32 KiB physical log blocks.
 function* records(bytes: Uint8Array) {
   const file = new Reader(bytes);
@@ -48,11 +63,15 @@ function* records(bytes: Uint8Array) {
   while (file.left) {
     const block = new Reader(file.take(Math.min(file.left, 32768)));
     while (block.left >= 7) {
-      block.take(4);
+      const checksum = block.uint(4);
       const length = block.uint(2);
       const type = block.byte();
-      if (!type && !length) break;
+      if (!type && !length && !checksum && block.bytes.subarray(block.offset).every((b) => b === 0))
+        break;
+      const start = block.offset - 1;
       const fragment = block.take(length);
+      verifyChecksum(block.bytes.subarray(start, block.offset), checksum);
+      if (parts.length && (type === 1 || type === 2)) throw new Error("Incomplete log");
       if (type === 1) yield fragment;
       else if (type === 2) parts = [fragment];
       else if ((type === 3 || type === 4) && parts.length) {
@@ -63,6 +82,7 @@ function* records(bytes: Uint8Array) {
         }
       } else throw new Error("Invalid log");
     }
+    if (block.take(block.left).some((byte) => byte !== 0)) throw new Error("Truncated log header");
   }
   if (parts.length) throw new Error("Incomplete log");
 }
@@ -95,13 +115,21 @@ function decompress(input: Reader) {
   return output;
 }
 
-function* blockEntries(file: Uint8Array, handle: Reader) {
+function readBlock(file: Uint8Array, handle: Reader) {
   const offset = handle.varint(),
     size = handle.varint();
-  const type = file[offset + size];
+  const end = offset + size;
+  if (!Number.isSafeInteger(end) || end + 5 > file.length - 48)
+    throw new Error("Invalid block handle");
+  verifyChecksum(file.subarray(offset, end + 1), new Reader(file.subarray(end + 1)).uint(4));
+  const type = file[end];
   if (type !== 0 && type !== 1) throw new Error("Unsupported compression");
   const raw = file.subarray(offset, offset + size);
-  const bytes = type === 1 ? decompress(new Reader(raw)) : raw;
+  return type === 1 ? decompress(new Reader(raw)) : raw;
+}
+
+function* blockEntries(file: Uint8Array, handle: Reader) {
+  const bytes = readBlock(file, handle);
   const restarts = new Reader(bytes.slice(-4)).uint(4);
   const end = bytes.length - 4 * (1 + restarts);
   if (end < 0) throw new Error("Invalid restart table");
@@ -118,13 +146,19 @@ function* blockEntries(file: Uint8Array, handle: Reader) {
 }
 
 function* table(bytes: Uint8Array) {
-  const footer = new Reader(bytes.slice(-48));
-  footer.varint();
-  footer.varint(); // Skip the metaindex handle.
+  if (
+    bytes.length < 48 ||
+    new DataView(bytes.buffer, bytes.byteOffset + bytes.length - 8, 8).getBigUint64(0, true) !==
+      0xdb4775248b80fb57n
+  )
+    throw new Error("Invalid table magic");
+  const footer = new Reader(bytes.subarray(-48, -8));
+  for (const meta of blockEntries(bytes, footer)) readBlock(bytes, new Reader(meta.value));
   for (const index of blockEntries(bytes, footer)) {
     for (const { key, value } of blockEntries(bytes, new Reader(index.value))) {
       const trailer = new Reader(key.slice(-8));
       const kind = trailer.byte();
+      if (kind > 1) throw new Error("Invalid table entry");
       yield {
         key: key.subarray(0, -8),
         sequence: trailer.uint(7),
@@ -144,6 +178,7 @@ function* log(bytes: Uint8Array) {
       if (kind > 1) throw new Error("Invalid write");
       yield { key: batch.field(), sequence: start + i, value: kind === 1 ? batch.field() : null };
     }
+    if (batch.left) throw new Error("Invalid batch length");
   }
 }
 
@@ -152,7 +187,7 @@ async function liveFiles(files: File[]) {
   const current = await files.find((file) => file.name === "CURRENT")?.text();
   const manifest = files.find((file) => file.name === current?.trim());
   if (!manifest || !/^MANIFEST-\d+$/.test(manifest.name)) throw new Error("Missing manifest");
-  const tables = new Set<number>();
+  const tables = new Map<number, number>();
   let logNumber = 0,
     previousLog = 0;
   for (const bytes of records(new Uint8Array(await manifest.arrayBuffer()))) {
@@ -179,8 +214,8 @@ async function liveFiles(files: File[]) {
           break;
         case 7: {
           edit.varint(); // level
-          tables.add(edit.varint());
-          edit.varint();
+          const number = edit.varint();
+          tables.set(number, edit.varint());
           edit.field();
           edit.field(); // size, smallest and largest keys
           break;
@@ -193,13 +228,21 @@ async function liveFiles(files: File[]) {
       }
     }
   }
+  if (!logNumber) throw new Error("Missing log number");
+  const requiredLogs = new Set([logNumber, previousLog].filter(Boolean));
   const live = files.filter((file) => {
     const match = /^(\d+)\.(log|ldb|sst)$/.exec(file.name);
     if (!match) return false;
     const number = Number(match[1]);
-    if (match[2] === "log") return number >= logNumber || number === previousLog;
+    if (match[2] === "log") {
+      requiredLogs.delete(number);
+      return number >= logNumber || number === previousLog;
+    }
+    if (tables.has(number) && tables.get(number) !== file.size)
+      throw new Error("Incorrect table size");
     return tables.delete(number);
   });
+  if (requiredLogs.size) throw new Error("Missing transaction log");
   if (tables.size) throw new Error("Missing tables");
   return live;
 }
