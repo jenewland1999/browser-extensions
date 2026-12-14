@@ -30,13 +30,13 @@ test("copies only the current window in tab order, including duplicate and inter
   assert.deepEqual(writeText.mock.calls[0].arguments, [`${url}\nchrome://settings/\n${url}`]);
 });
 
-test("uses pending destinations and skips unavailable URLs without blank lines", async (t) => {
+test("prefers committed URLs, falls back to pending URLs and skips unavailable tabs", async (t) => {
   const tabs = {
     query: async () => [
-      { index: 0, url: "about:blank", pendingUrl: "https://example.org/" },
+      { index: 0, url: "https://example.org/", pendingUrl: "https://pending.example/" },
       { index: 1, url: "" },
       { index: 2 },
-      { index: 3, pendingUrl: "https://example.net/" },
+      { index: 3, url: "", pendingUrl: "https://example.net/" },
     ],
   };
   const writeText = t.mock.fn();
