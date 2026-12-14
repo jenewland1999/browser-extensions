@@ -6,8 +6,8 @@ Both forms preserve the fragment, including any question marks after `#`.
 
 | Action        | macOS               | Windows and Linux |
 | ------------- | ------------------- | ----------------- |
-| Without query | Control + U         | Alt + U           |
-| With query    | Control + Shift + U | Alt + Shift + U   |
+| Without query | Command + U         | Alt + U           |
+| With query    | Command + Shift + U | Alt + Shift + U   |
 
 Change shortcuts at `chrome://extensions/shortcuts` if a key is already in use.
 The toolbar badge shows ✓ for success or ! if copying failed. Use the full

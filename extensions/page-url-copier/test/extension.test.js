@@ -7,13 +7,14 @@ test("Shift includes the query on each platform", async () => {
   const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
   assert.deepEqual(manifest.permissions, ["activeTab", "clipboardWrite", "offscreen"]);
   assert.equal(manifest.host_permissions, undefined);
-  for (const platform of ["default", "mac"]) {
-    const keys = manifest.commands["copy-url"].suggested_key[platform];
-    assert.equal(
-      manifest.commands["copy-full-url"].suggested_key[platform],
-      keys.replace("+U", "+Shift+U"),
-    );
-  }
+  assert.deepEqual(manifest.commands["copy-url"].suggested_key, {
+    default: "Alt+U",
+    mac: "Command+U",
+  });
+  assert.deepEqual(manifest.commands["copy-full-url"].suggested_key, {
+    default: "Alt+Shift+U",
+    mac: "Command+Shift+U",
+  });
 });
 
 test("removes only the query and keeps the fragment byte for byte", () => {
