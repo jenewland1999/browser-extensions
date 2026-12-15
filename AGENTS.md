@@ -30,5 +30,4 @@
 - Do not add remote code, telemetry, analytics, or network fetches.
 - Write extension runtime code in strict TypeScript and compile it to readable,
   unminified JavaScript.
-- Load extension unpacked for personal use; do not add store publication or
-  enterprise deployment workflows.
+- Keep store distribution unlisted and approval-gated. Never publish from a push or pull request.

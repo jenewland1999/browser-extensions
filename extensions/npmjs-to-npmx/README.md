@@ -35,7 +35,7 @@ installed extension; lockfile and exact version pins make changes reviewable.
 3. Select **Load unpacked**.
 4. Run `pnpm build` from repository root.
 5. Select `extensions/npmjs-to-npmx/dist`.
-6. Visit `https://www.npmjs.com/package/react` and confirm destination is
+6. In the popup, enable Redirects to send matching URLs (including queries and fragments) to npmx.dev. Redirects start off. The explicit npmx shortcut works independently. Visit `https://www.npmjs.com/package/react` and confirm destination is
    `https://npmx.dev/package/react`.
 
 ### Microsoft Edge

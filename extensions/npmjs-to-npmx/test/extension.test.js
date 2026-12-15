@@ -51,7 +51,9 @@ test("declares one static main-frame ruleset per supported route", () => {
     ruleResources.map(({ id }) => id),
     RULESET_IDS,
   );
-  assert.ok(ruleResources.every(({ enabled }) => enabled));
+  assert.ok(ruleResources.every(({ enabled }) => !enabled));
+  assert.equal(DEFAULT_SETTINGS.enabled, false);
+  assert.ok(rules.every(([rule]) => rule.condition.requestMethods.join() === "get"));
   assert.ok(rules.every(([rule]) => rule.condition.resourceTypes[0] === "main_frame"));
   assert.ok(rules.every(([rule]) => rule.action.redirect.transform.host === "npmx.dev"));
 });
@@ -66,19 +68,22 @@ test("redirects supported routes and preserves URL components", () => {
     ["https://npmjs.com/~sindresorhus", "https://npmx.dev/~sindresorhus"],
     ["https://npmjs.com/org/npm", "https://npmx.dev/org/npm"],
   ]) {
-    assert.equal(getRedirectUrl(source, DEFAULT_SETTINGS), destination);
+    assert.equal(getRedirectUrl(source, { ...DEFAULT_SETTINGS, enabled: true }), destination);
   }
 });
 
 test("does not redirect unsupported paths or lookalike hosts", () => {
   for (const url of [
+    "https://user:pass@npmjs.com/package/react",
+    "ftp://npmjs.com/package/react",
+    "https://npmjs.com:1234/package/react",
     "https://npmjs.com/",
     "https://npmjs.com/settings/profile",
     "https://npmjs.com.example/package/react",
     "https://registry.npmjs.com/package/react",
     "https://npmx.dev/package/react",
   ]) {
-    assert.equal(getRedirectUrl(url, DEFAULT_SETTINGS), null);
+    assert.equal(getRedirectUrl(url, { ...DEFAULT_SETTINGS, enabled: true }), null);
   }
 });
 
@@ -88,15 +93,19 @@ test("respects master and route switches", () => {
     null,
   );
   assert.equal(
-    getRedirectUrl("https://npmjs.com/package/react", { ...DEFAULT_SETTINGS, packages: false }),
+    getRedirectUrl("https://npmjs.com/package/react", {
+      ...DEFAULT_SETTINGS,
+      enabled: true,
+      packages: false,
+    }),
     null,
   );
   assert.equal(normalizeSettings({ packages: false }).packages, false);
-  assert.equal(normalizeSettings({ enabled: "yes" }).enabled, true);
+  assert.equal(normalizeSettings({ enabled: "yes" }).enabled, false);
 });
 
 test("restores storage and rulesets when saving fails", async () => {
-  const previousSettings = { ...DEFAULT_SETTINGS, search: false };
+  const previousSettings = { ...DEFAULT_SETTINGS, enabled: true, search: false };
   const nextSettings = { ...previousSettings, packages: false };
   let storedSettings = previousSettings;
   let failNextStorageWrite = true;

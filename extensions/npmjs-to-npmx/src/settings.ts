@@ -7,7 +7,7 @@ export interface Settings extends Record<RulesetId, boolean> {
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
-  enabled: true,
+  enabled: false,
   packages: true,
   search: true,
   users: true,
