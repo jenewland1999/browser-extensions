@@ -29,7 +29,8 @@ chrome.runtime.onMessage.addListener(
       sendResponse({ ready: true });
       return false;
     }
-    if (message.type !== "save-settings") return false;
+    if (_sender.url !== chrome.runtime.getURL("popup.html") || message.type !== "save-settings")
+      return false;
     void queueSettings(() => saveSettings(message.settings))
       .then((settings) => sendResponse({ settings }))
       .catch((error: unknown) =>
@@ -41,14 +42,24 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
-chrome.webNavigation.onHistoryStateUpdated.addListener(async ({ frameId, tabId, url }) => {
-  if (frameId !== 0) return;
+chrome.webNavigation.onHistoryStateUpdated.addListener(
+  async ({ frameId, tabId, url, documentId }) => {
+    if (frameId !== 0) return;
 
-  const destination = getRedirectUrl(url, await getSettings());
-  if (destination) {
-    await chrome.tabs.sendMessage(tabId, { type: "redirect", url: destination }).catch(() => {});
-  }
-});
+    const destination = getRedirectUrl(url, await getSettings());
+    if (destination) {
+      await chrome.tabs
+        .sendMessage(tabId, { type: "redirect", url: destination, source: url }, { documentId })
+        .catch(() => {});
+    }
+  },
+  {
+    url: ["npmjs.com", "www.npmjs.com"].map((hostEquals) => ({
+      hostEquals,
+      schemes: ["http", "https"],
+    })),
+  },
+);
 
 chrome.omnibox.setDefaultSuggestion({
   description: "Open npm packages on npmx. Prefix with search, s, or ? to search.",

@@ -1688,6 +1688,7 @@ async function initializeEmojiPicker(form: HTMLFormElement, node: LinkNode): Pro
 
 async function setCustomIcon(node: LinkNode, file: File): Promise<void> {
   try {
+    if (file.size > MAX_ICON_DATA_URL_LENGTH) throw new Error("Choose an icon under 1 MB.");
     node.unmodifiedDuplicate = false;
     node.icon =
       file.type === "image/svg+xml"
@@ -1701,6 +1702,8 @@ async function setCustomIcon(node: LinkNode, file: File): Promise<void> {
 
 async function setBackgroundImage(file: File): Promise<void> {
   try {
+    if (file.size > MAX_BACKGROUND_DATA_URL_LENGTH)
+      throw new Error("Choose a background under 8 MB.");
     data.backgroundImage =
       file.type === "image/svg+xml"
         ? sanitizeSvg(await file.text(), MAX_BACKGROUND_DATA_URL_LENGTH)
@@ -2005,6 +2008,7 @@ function inspectImport(input: unknown, fileName: string): ImportCandidate {
 }
 
 async function readImportCandidate(file: File): Promise<ImportCandidate> {
+  if (file.size > 16 * 1024 * 1024) throw new Error("Choose a backup under 16 MiB.");
   let text: string;
   try {
     text = await file.text();

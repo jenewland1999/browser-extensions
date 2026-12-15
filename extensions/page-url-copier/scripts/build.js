@@ -3,13 +3,15 @@ import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 
 const outputDirectory = resolve("dist");
-const staticPaths = ["manifest.json", "offscreen.html", "icons"];
+const staticPaths = ["manifest.json", "offscreen.html", "shortcuts.html", "icons"];
 const archiveFiles = [
   "manifest.json",
   "background.js",
   "url.js",
   "offscreen.html",
   "offscreen.js",
+  "shortcuts.html",
+  "shortcuts.js",
   "icons/icon.svg",
   "icons/icon-16.png",
   "icons/icon-32.png",
