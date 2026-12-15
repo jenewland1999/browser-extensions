@@ -55,3 +55,19 @@ jobs:
           name: store-listings
           path: release-assets/listings/
           if-no-files-found: error
+
+      - name: Prepare independent preview ZIPs
+        run: |
+          node --input-type=module -e 'import {candidates} from "./scripts/store-release.js";console.log(candidates.join("\n"))' |
+          while read -r extension; do
+            node scripts/store-release.js "$extension"
+            cat release-assets/SHA256SUMS >> release-assets/checksums
+          done
+          mv release-assets/checksums release-assets/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: store-previews
+          path: |
+            release-assets/*.zip
+            release-assets/SHA256SUMS
+          if-no-files-found: error

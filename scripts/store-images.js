@@ -43,7 +43,7 @@ export async function captureListing({ extension, page, path }, socket, command,
   // Centre the original fixed-width popup in the listing frame. No product text or state is replaced.
   if (page === "popup.html") {
     await run(
-      'Object.assign(document.body.style,{margin:"auto",boxShadow:"0 18px 60px #0006",backgroundColor:"#0c0d0f"});Object.assign(document.documentElement.style,{display:"grid",minHeight:"100vh",background:"#262c36"});true',
+      'Object.assign(document.body.style,{margin:"auto",boxShadow:"0 18px 60px #0006",backgroundColor:"#0c0d0f"});Object.assign(document.documentElement.style,{display:"grid",width:"100vw",maxWidth:"none",maxHeight:"none",minHeight:"100vh",background:"#262c36"});true',
     );
   }
   const compact = extension === "copy-tab-urls";
@@ -56,7 +56,7 @@ export async function captureListing({ extension, page, path }, socket, command,
  image.src="data:image/png;base64,${icon.toString("base64")}";
  await image.decode();
  document.documentElement.replaceChildren(image);
- document.documentElement.style.cssText="margin:0;display:grid;place-items:center;height:100vh;background:radial-gradient(circle,#283444 0 38%,#202a38 38% 55%,#18212d 55% 72%,#111923 72%)";
+ document.documentElement.style.cssText="margin:0;width:100vw;max-width:none;max-height:none;display:grid;place-items:center;height:100vh;background:radial-gradient(circle,#283444 0 38%,#202a38 38% 55%,#18212d 55% 72%,#111923 72%)";
  return true;
  })()`);
   await wait(150);

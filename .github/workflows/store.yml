@@ -1,0 +1,138 @@
+name: Unlisted extension
+run-name: ${{ inputs.operation }} · ${{ inputs.extension }} · ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      extension:
+        type: choice
+        required: true
+        options:
+          - copy-tab-urls
+          - npmjs-to-npmx
+          - page-screenshot
+          - page-url-copier
+          - reading-list-exporter
+          - saved-group-exporter
+          - tessera
+      version:
+        description: Exact reviewed version from the extension changelog
+        required: true
+        type: string
+      operation:
+        type: choice
+        required: true
+        options: [preview, github-release, stage-review]
+      unlisted_item:
+        description: For stage-review only, confirm Unlisted in Distribution and paste that item ID
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: release
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.pack.outputs.tag }}
+      file: ${{ steps.pack.outputs.file }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm validate
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
+        id: chrome
+      - run: xvfb-run --auto-servernum node scripts/smoke-chromium.js --store-images
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+      - id: pack
+        env:
+          EXT: ${{ inputs.extension }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          node scripts/store-release.js "$EXT"
+          test "$(sed -n 's/^version=//p' "$GITHUB_OUTPUT")" = "$VERSION"
+          latest=$(git tag --list "store/$EXT/v*" --sort=-version:refname | head -1)
+          if [[ -n "$latest" ]]; then
+            tag="store/$EXT/v$VERSION"
+            [[ "$(printf '%s\n' "$latest" "$tag" | sort -V | tail -1)" == "$tag" ]]
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate
+          path: release-assets/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: inputs.operation == 'github-release'
+    environment: github-ga
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: candidate
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ENABLED: ${{ vars.GA_RELEASE_ENABLED }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          FILE: ${{ needs.build.outputs.file }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          echo "$DIGEST  $FILE" | sha256sum -c -
+          test "$ENABLED" = true
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref' > refs
+          ! grep -Fx "refs/tags/$TAG" refs || exit 1
+          gh release create "$TAG" "$FILE" SHA256SUMS --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md --latest=false
+
+  submit:
+    needs: build
+    if: inputs.operation == 'stage-review' && inputs.unlisted_item != ''
+    environment: cws-${{ inputs.extension }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.0
+      - name: Verify published GitHub asset against fresh build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          FILE: ${{ needs.build.outputs.file }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          gh release download "$TAG" -p "$FILE"
+          echo "$DIGEST  $FILE" | sha256sum -c -
+      - name: Upload and request staged review only
+        env:
+          PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+          EXPECTED_ID: ${{ inputs.unlisted_item }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          FILE: ${{ needs.build.outputs.file }}
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: node scripts/store-submit.js "$FILE"
