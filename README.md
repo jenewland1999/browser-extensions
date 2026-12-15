@@ -50,9 +50,13 @@ See each extension directory for unpacked installation instructions.
 To install a packaged stable or canary build, see
 [Install an extension from a release](docs/install-from-release.md).
 
-## Releases
+## Unlisted Chrome Web Store releases
 
-The monorepo has one shared release version. Every release contains a ZIP for
+See the [publication guide and eight audit reports](store/README.md). Store versions, ZIPs and release notes are independent per eligible extension. Store submissions require explicit approval.
+
+## Shared GitHub releases
+
+The shared channel has one release version. Each shared release contains a ZIP for
 each extension plus a `SHA256SUMS` file. Generated `dist/` directories and
 release assets are never committed.
 
