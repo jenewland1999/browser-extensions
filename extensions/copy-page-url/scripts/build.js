@@ -25,7 +25,7 @@ for (const path of staticPaths) {
   cpSync(path, resolve(outputDirectory, path), { recursive: true });
 }
 
-execFileSync("zip", ["-X", "page-url-copier.zip", ...archiveFiles], {
+execFileSync("zip", ["-X", "copy-page-url.zip", ...archiveFiles], {
   cwd: outputDirectory,
   stdio: "inherit",
 });

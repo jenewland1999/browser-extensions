@@ -26,9 +26,9 @@ The release contains separate assets similar to:
 copy-tab-urls-v1.2.0.zip
 npmjs-to-npmx-v1.2.0.zip
 page-screenshot-v1.2.0.zip
-page-url-copier-v1.2.0.zip
+copy-page-url-v1.2.0.zip
 reading-list-manager-v1.2.0.zip
-saved-group-exporter-v1.2.0.zip
+export-saved-groups-v1.2.0.zip
 servicenow-advanced-service-view-v1.2.0.zip
 tessera-v1.2.0.zip
 SHA256SUMS
@@ -72,3 +72,11 @@ selected by the repository's **Latest** release link.
 
 Select **Remove** on the browser's extensions page, then delete the extracted
 directory if it is no longer needed.
+
+## Directory changes
+
+New builds use copy-page-url, reading-list-manager and export-saved-groups.
+Earlier source folders were page-url-copier, reading-list-exporter and
+saved-group-exporter. Unpacked Chrome IDs can depend on the absolute path.
+Back up local data and check shortcut assignments before changing folders.
+Keep the unpacked installation path stable when updating.

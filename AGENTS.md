@@ -30,5 +30,12 @@
 - Do not add remote code, telemetry, analytics, or network fetches.
 - Write extension runtime code in strict TypeScript and compile it to readable,
   unminified JavaScript.
-- Load extension unpacked for personal use; do not add store publication or
-  enterprise deployment workflows.
+- Keep store distribution unlisted and approval-gated. Never publish from a push or pull request.
+
+## Engineering principles
+
+- Use a kebab-case slug for the folder, package suffix, artefacts and internal identifiers. Use the manifest name in user-facing text. Preserve Tessera’s independent branding.
+- Treat imported files, messages and persisted data as untrusted. Bound work before allocation, validate at entry and keep sensitive data out of logs.
+- Preserve keyboard access, visible focus, accessible names, status feedback and recovery from interrupted operations. Use British English.
+- Measure shipped JavaScript and ZIP size. Prefer native APIs and small shared helpers. Justify dependencies with measured benefit, permissions, licensing and cost.
+- Test error paths, offline operation and unexpected requests. Keep automatic canaries separate from owner-approved production releases. Never submit the single-instance ServiceNow integration to the store.

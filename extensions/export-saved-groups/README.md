@@ -8,9 +8,9 @@ extension storage are required.
 
 ## Install unpacked
 
-1. From the repository root, run `pnpm --filter @browser-extensions/saved-group-exporter build`.
+1. From the repository root, run `pnpm --filter @browser-extensions/export-saved-groups build`.
 2. Enable **Developer mode** at `chrome://extensions` and click **Load unpacked**.
-3. Choose `extensions/saved-group-exporter/dist`.
+3. Choose `extensions/export-saved-groups/dist`.
 
 ## Export from Google Chrome on macOS
 
