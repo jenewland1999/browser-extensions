@@ -64,12 +64,15 @@ export const archives = [
   {
     extension: "copy-page-url",
     archive: "copy-page-url.zip",
+    page: "shortcuts.html",
     files: [
       "manifest.json",
       "background.js",
       "url.js",
       "offscreen.html",
       "offscreen.js",
+      "shortcuts.html",
+      "shortcuts.js",
       "icons/icon.svg",
       "icons/icon-16.png",
       "icons/icon-32.png",

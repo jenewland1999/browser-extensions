@@ -7,7 +7,7 @@ export interface Settings extends Record<RulesetId, boolean> {
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
-  enabled: true,
+  enabled: false,
   packages: true,
   search: true,
   users: true,
@@ -20,21 +20,19 @@ export function normalizeSettings(value: unknown): Settings {
   }
 
   const candidate = value as Record<string, unknown>;
-  return {
-    enabled:
-      typeof candidate["enabled"] === "boolean" ? candidate["enabled"] : DEFAULT_SETTINGS.enabled,
-    packages:
-      typeof candidate["packages"] === "boolean"
-        ? candidate["packages"]
-        : DEFAULT_SETTINGS.packages,
-    search:
-      typeof candidate["search"] === "boolean" ? candidate["search"] : DEFAULT_SETTINGS.search,
-    users: typeof candidate["users"] === "boolean" ? candidate["users"] : DEFAULT_SETTINGS.users,
-    organizations:
-      typeof candidate["organizations"] === "boolean"
-        ? candidate["organizations"]
-        : DEFAULT_SETTINGS.organizations,
-  };
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const key of ["enabled", ...RULESET_IDS] as const) {
+    const field = candidate[key];
+    if (typeof field === "boolean") settings[key] = field;
+  }
+  return settings;
+}
+
+export function isSettings(value: unknown): value is Settings {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return ["enabled", ...RULESET_IDS].every(
+    (key) => typeof (value as Record<string, unknown>)[key] === "boolean",
+  );
 }
 
 export async function getSettings() {
