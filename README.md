@@ -48,115 +48,18 @@ See each extension directory for unpacked installation instructions.
 To install a packaged stable or canary build, see
 [Install an extension from a release](docs/install-from-release.md).
 
-## Releases
+## Canary releases
 
-The monorepo has one shared release version. Every release contains a ZIP for
-each extension plus a `SHA256SUMS` file. Generated `dist/` directories and
-release assets are never committed.
+A push to main tests and packages every workspace. The canary prerelease contains all eight ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The tag uses the existing shared Conventional Commit baseline and a unique commit count. The shared version prefix is a channel identifier. Production versions advance independently. Keep release immutability enabled. A retry checks all GitHub asset digests and refuses conflicting tags or drafts.
 
-Repository release immutability is supported: each workflow builds and
-validates every asset before `gh release create` uploads them to a draft and
-publishes it. After publication, its tag and assets are not replaced or edited;
-a corrected build receives a new canary release.
+## Independent production releases
 
-Canary and stable workflows share one release queue. Only one run can calculate
-versions, build and publish at a time. GitHub can hold up to 100 pending runs.
-New pushes do not cancel a release in progress.
+Each eligible extension owns a CHANGELOG.md. Its newest numeric heading is the proposed production version. Previous sections document repository history, including the former shared release tags. The first independent release starts at 1.4.0. Add release notes and bump only the affected headings in a reviewed PR. Use a patch for fixes, a minor for features and a major for incompatible changes. This single version source avoids generated commits to main. A new version only becomes a release once its tag is published.
 
-### Retrying a release
+1. After the merge, inspect the successful Test run and canary artefacts. Use a canary produced after the new naming, packaging and changelog changes landed.
+2. Run **Stable release** on main with that canary tag. Leave dry run enabled first. The plan verifies the immutable prerelease, commit ancestry and asset digests. It repackages the downloaded ZIPs, changing only the manifest version fields. It never executes candidate code or builds a moving main checkout as the release payload.
+3. Choose **changed** to compare the shipped files after normalising versions. An extension without an independent release is included on its first run. Choose **selected** with a comma-separated list of slugs to release a subset, or **all** to force every eligible extension. Forced new releases require higher versions even for identical code. ServiceNow remains canary-only.
+4. Review the workflow summary, ZIP checksums and notes. To publish, rerun with dry run disabled. Protect the github-ga environment with main-only deployment rules and required reviewers. Set GA_RELEASE_ENABLED=true there only after protection is active. Approve the listed releases individually. Check branch protection and disable environment bypass.
+5. Each publication creates an immutable tag such as tessera@1.4.0 at the candidate SHA and a GitHub Release with one ZIP, SHA256SUMS and its full changelog. The shared repository latest link is not advanced. The release summary uses the newest changelog section.
 
-A retry rebuilds the assets. If the expected tag already points to the same
-commit, the workflow checks the published release type and compares every
-ZIP and `SHA256SUMS` against GitHub's SHA-256 digests. A match succeeds
-without publishing again or changing the latest release.
-
-A conflicting tag, draft, missing release or asset mismatch stops the run.
-Inspect the existing release before retrying. The workflows never overwrite
-or repair published assets. If a later promotion changed the calculated
-canary tag, the workflow refuses to publish a second canary for that commit.
-
-### Initial version tag
-
-Version calculation requires a stable tag. Before enabling the release
-workflows, create a one-time `v1.0.0` tag on the current `main` commit that
-represents the versions in the source manifests:
-
-```sh
-git fetch origin main
-git tag v1.0.0 origin/main
-git push origin v1.0.0
-```
-
-The baseline tag does not need its own GitHub release. If the release workflows
-have already been merged, put the baseline tag on the commit immediately before
-the release-system merge instead.
-
-### Canary releases
-
-Every push to `main` runs the **Canary release** workflow. It validates and
-builds all extensions, creates a tag such as `v1.2.0-canary.4`, and publishes a
-GitHub prerelease with generated release notes and versioned ZIP attachments.
-Canary releases are explicitly excluded from the repository's `latest` release.
-
-The prospective stable version is calculated from Conventional Commits since
-the latest stable tag:
-
-| Commit since the stable tag                       | Version change |
-| ------------------------------------------------- | -------------- |
-| `type!:` or a `BREAKING CHANGE:` footer           | Major          |
-| At least one `feat:`                              | Minor          |
-| `fix:`, `perf:`, or only other conventional types | Patch          |
-
-The canary number is the total commit count at that point in `main`, making the
-tag deterministic and unique for a given commit. The generated Chrome version
-uses the smaller commit count since the previous stable tag for its fourth
-numeric component.
-
-### Stable releases
-
-Run the **Stable release** workflow manually from the `main` branch and enter a
-canary tag in the `candidate_tag` field. GitHub Actions cannot dynamically fill
-a workflow input with repository tags, so this is a validated text field rather
-than a dropdown.
-
-The workflow only promotes a candidate when all of the following are true:
-
-- Its tag resolves to a published GitHub prerelease.
-- Its commit is contained in `main`.
-- Its tag matches the version calculated for that commit.
-- Its commit contains the current stable tag and is not stale.
-- The corresponding stable tag does not already exist for a new publication.
-  Retries of a completed promotion only verify the existing release.
-
-Promoting `v1.2.0-canary.4` rebuilds the same commit as `v1.2.0`, creates that
-stable tag, generates release notes from the previous stable tag, attaches the
-rebuilt extensions, publishes an official release, and explicitly marks it as
-`latest`.
-
-### Extension manifest versions
-
-Chrome requires `manifest.json` versions to contain only numeric components.
-Release builds therefore stamp only the generated manifests:
-
-```json
-{
-  "version": "1.1.0.4",
-  "version_name": "1.2.0-canary.27"
-}
-```
-
-The example canary follows stable `v1.1.0` and targets `v1.2.0`. Its numeric
-version is newer than the previous stable build but older than the eventual
-`1.2.0` stable build. The `27` is its repository-wide canary number, while `4`
-means it is four commits beyond `v1.1.0`. Source manifests are not changed
-during a release.
-
-To prepare release assets locally after calculating their metadata, run:
-
-```sh
-pnpm run build:release -- \
-  --tag v1.2.0-canary.27 \
-  --browser-version 1.1.0.4 \
-  --version-name 1.2.0-canary.27 \
-  --output-directory release-assets
-```
+A newer release, incompatible file allowlist, missing version bump or conflicting tag stops promotion. Rerunning the same candidate verifies existing releases and never replaces assets. Select only failed extensions on a retry. Inspect any draft before retrying. For corrections, bump the extension’s version, merge a fix and promote a new canary. Independent GA runs are serialised separately so pending approvals cannot block canaries.

@@ -1,141 +1,96 @@
 name: Stable release
-
+run-name: Promote ${{ inputs.candidate_tag }} · ${{ inputs.selection }} · dry run ${{ inputs.dry_run }}
 on:
   workflow_dispatch:
     inputs:
       candidate_tag:
-        description: Canary tag to promote, for example v1.2.0-canary.4
+        description: Immutable canary tag to promote
         required: true
         type: string
+      selection:
+        description: Changed packages, selected slugs or all eligible packages
+        type: choice
+        options: [changed, selected, all]
+        required: true
+      extensions:
+        description: Comma-separated slugs for selected mode only
+        type: string
+      dry_run:
+        description: Prepare the release plan without publishing
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
-
-# Share one queue across both workflows, including version calculation.
+  contents: read
 concurrency:
-  group: release
+  group: independent-ga
   queue: max
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Publish stable release
+  plan:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    outputs:
+      items: ${{ steps.plan.outputs.items }}
     steps:
-      - name: Require the default branch workflow
-        run: |
-          if [[ "$WORKFLOW_REF" != "$DEFAULT_BRANCH" ]]; then
-            echo "Run this workflow from the default branch: $DEFAULT_BRANCH" >&2
-            exit 1
-          fi
-        env:
-          WORKFLOW_REF: ${{ github.ref_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-
-      - name: Check out release tooling
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-
-      - name: Calculate stable version
-        id: version
-        run: >-
-          node scripts/release-version.js stable
-          --candidate "$CANDIDATE_TAG"
-          --main-ref "origin/$DEFAULT_BRANCH"
-          >> "$GITHUB_OUTPUT"
-        env:
-          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-
-      - name: Verify canary prerelease
-        run: |
-          release_state=$(gh release view "$CANDIDATE_TAG" \
-            --json isDraft,isPrerelease \
-            --jq '[.isDraft, .isPrerelease] | @tsv')
-
-          if [[ "$release_state" != $'false\ttrue' ]]; then
-            echo "$CANDIDATE_TAG is not a published GitHub prerelease." >&2
-            exit 1
-          fi
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: plan
+        run: node scripts/promotion.js
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_TAG: ${{ steps.version.outputs.candidate_tag }}
-
-      - name: Check out release candidate
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+          CANARY: ${{ inputs.candidate_tag }}
+          MODE: ${{ inputs.selection }}
+          SLUGS: ${{ inputs.extensions }}
+      - if: steps.plan.outputs.items != '[]'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          ref: ${{ steps.version.outputs.sha }}
-          fetch-depth: 0
+          name: promotion
+          path: release-assets/
+          if-no-files-found: error
+          overwrite: true
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+  publish:
+    needs: plan
+    if: "!inputs.dry_run && needs.plan.outputs.items != '[]'"
+    runs-on: ubuntu-latest
+    environment: github-ga
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.items) }}
+    name: Release ${{ matrix.item.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 26
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Validate
-        run: pnpm validate
-
-      - name: Build release assets
-        run: >-
-          pnpm run build:release --
-          --tag "$RELEASE_TAG"
-          --browser-version "$BROWSER_VERSION"
-          --version-name "$VERSION_NAME"
-          --output-directory "$RELEASE_ASSET_DIRECTORY"
-        env:
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
-          BROWSER_VERSION: ${{ steps.version.outputs.browser_version }}
-          VERSION_NAME: ${{ steps.version.outputs.version_name }}
-          RELEASE_ASSET_DIRECTORY: ${{ runner.temp }}/release-assets
-
-      - name: Publish GitHub release
-        run: |
-          if [[ "$EXISTING_TAG" == "true" ]]; then
-            # Older candidates may predate the verifier. Use the workflow commit.
-            git show "$GITHUB_SHA:scripts/verify-release.mjs" > "$RUNNER_TEMP/verify-release.mjs"
-            node "$RUNNER_TEMP/verify-release.mjs"
-            echo "Verified $RELEASE_TAG and all assets. No changes made." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          elif [[ "$EXISTING_TAG" != "false" ]]; then
-            echo "Missing or invalid release tag status." >&2
-            exit 1
-          fi
-
-          shopt -s nullglob
-          assets=("$RELEASE_ASSET_DIRECTORY"/*)
-          if (( ${#assets[@]} == 0 )); then
-            echo "No release assets were built." >&2
-            exit 1
-          fi
-
-          gh release create "$RELEASE_TAG" "${assets[@]}" \
-            --target "$RELEASE_SHA" \
-            --title "$RELEASE_TAG" \
-            --latest \
-            --generate-notes \
-            --notes-start-tag "$PREVIOUS_STABLE_TAG" \
-            --notes "Promoted from canary release \`$CANDIDATE_TAG\`."
-
-          {
-            echo "## Published $RELEASE_TAG"
-            echo
-            echo "Promoted from \`$CANDIDATE_TAG\` and marked as the latest release."
-          } >> "$GITHUB_STEP_SUMMARY"
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.0
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: promotion
+          path: promotion
+      - name: Verify and publish the selected candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
-          EXISTING_TAG: ${{ steps.version.outputs.existing }}
-          RELEASE_SHA: ${{ steps.version.outputs.sha }}
-          CANDIDATE_TAG: ${{ steps.version.outputs.candidate_tag }}
-          PREVIOUS_STABLE_TAG: ${{ steps.version.outputs.previous_stable_tag }}
-          RELEASE_ASSET_DIRECTORY: ${{ runner.temp }}/release-assets
+          GH_REPO: ${{ github.repository }}
+          GA_ENABLED: ${{ vars.GA_RELEASE_ENABLED }}
+          TAG: ${{ matrix.item.tag }}
+          SLUG: ${{ matrix.item.slug }}
+          FILE: ${{ matrix.item.file }}
+          SHA: ${{ matrix.item.sha }}
+          SUMS: ${{ matrix.item.sums }}
+        run: |
+          mv "promotion/$SLUG" candidate
+          node scripts/publish-github.js

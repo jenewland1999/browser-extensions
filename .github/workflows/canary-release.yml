@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 
-# Share one queue across both workflows, including version calculation.
+# Keep canaries serial while GA approvals wait independently.
 concurrency:
   group: release
   queue: max
@@ -31,7 +31,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: 26
+          node-version: 26.13.0
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -40,6 +40,13 @@ jobs:
 
       - name: Validate
         run: pnpm validate
+
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
+        id: chrome
+      - name: Check extension pages in Chrome
+        run: xvfb-run --auto-servernum pnpm smoke:chromium
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
 
       - name: Calculate canary version
         id: version
@@ -62,6 +69,7 @@ jobs:
 
       - name: Publish GitHub prerelease
         run: |
+          node scripts/canary-notes.js
           if [[ "$EXISTING_TAG" == "true" ]]; then
             node scripts/verify-release.mjs
             echo "Verified $RELEASE_TAG and all assets. No changes made." >> "$GITHUB_STEP_SUMMARY"
@@ -83,9 +91,7 @@ jobs:
             --title "$RELEASE_TAG" \
             --prerelease \
             --latest=false \
-            --generate-notes \
-            --notes-start-tag "$PREVIOUS_STABLE_TAG" \
-            --notes "Automated canary build of commit \`$RELEASE_SHA\`."
+            --notes-file "$RELEASE_ASSET_DIRECTORY/CHANGELOG.md"
 
           {
             echo "## Published $RELEASE_TAG"

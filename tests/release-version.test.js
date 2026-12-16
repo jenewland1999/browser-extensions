@@ -99,7 +99,7 @@ test("validates release build metadata and asset names", () => {
   );
 });
 
-test("calculates and promotes a canary from git history", () => {
+test("calculates and verifies a canary from git history", () => {
   const directory = mkdtempSync(join(tmpdir(), "browser-extensions-release-"));
   const run = (command, arguments_) =>
     execFileSync(command, arguments_, { cwd: directory, encoding: "utf8", stdio: "pipe" });
@@ -132,32 +132,6 @@ test("calculates and promotes a canary from git history", () => {
     run("git", ["tag", "-d", canary.tag]);
     run("git", ["tag", canary.tag]);
     assert.deepEqual(retryCanary(), { ...canary, existing: "true" });
-    const retryStable = () =>
-      outputMap(
-        run(process.execPath, [
-          releaseVersionScript,
-          "stable",
-          "--candidate",
-          canary.tag,
-          "--main-ref",
-          "HEAD",
-        ]),
-      );
-    const stable = retryStable();
-    assert.equal(stable.tag, "v1.3.0");
-    assert.equal(stable.browser_version, "1.3.0");
-    assert.equal(stable.candidate_tag, canary.tag);
-    assert.equal(stable.existing, "false");
-    run("git", ["tag", stable.tag]);
-    assert.deepEqual(retryStable(), { ...stable, existing: "true" });
-    assert.deepEqual(retryCanary(), { ...canary, existing: "true" });
-    run("git", ["commit", "--allow-empty", "-m", "fix: later patch"]);
-    run("git", ["tag", "v1.3.1"]);
-    assert.deepEqual(retryStable(), { ...stable, existing: "true" });
-    run("git", ["tag", "-d", stable.tag]);
-    assert.throws(retryStable, /stale/);
-    run("git", ["tag", stable.tag]);
-    assert.throws(retryStable, /different commit/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
