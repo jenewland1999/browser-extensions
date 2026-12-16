@@ -12,7 +12,7 @@
     "normalize:archives": "node scripts/normalize-archives.js",
     "smoke:chromium": "node scripts/smoke-chromium.js",
     "test": "turbo run test:unit && node --test tests/release-version.test.js",
-    "test:archives": "node --test tests/archive-contents.test.js tests/quality.test.js",
+    "test:archives": "node --test tests/archive-contents.test.js tests/quality.test.js tests/promotion.test.js",
     "typecheck": "turbo run typecheck",
     "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm normalize:archives && pnpm test:archives"
   },

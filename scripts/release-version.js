@@ -102,13 +102,6 @@ function tagExists(tag) {
   throw new Error(`Unable to inspect tag ${tag}.`);
 }
 
-function isAncestor(ancestor, descendant) {
-  const result = spawnSync("git", ["merge-base", "--is-ancestor", ancestor, descendant]);
-  if (result.status === 0) return true;
-  if (result.status === 1) return false;
-  throw new Error(`Unable to compare ${ancestor} with ${descendant}.`);
-}
-
 function stableTagsMergedInto(ref) {
   const output = git(["tag", "--merged", ref]);
   if (!output) return [];
@@ -118,16 +111,6 @@ function stableTagsMergedInto(ref) {
     .filter((tag) => stableTagPattern.test(tag))
     .map(parseStableTag)
     .sort(compareVersions);
-}
-
-function latestStable(ref) {
-  const tags = stableTagsMergedInto(ref);
-  if (tags.length === 0) {
-    throw new Error(
-      "No stable tag is reachable from the release commit. Create the documented v1.0.0 baseline tag first.",
-    );
-  }
-  return tags.at(-1);
 }
 
 function commitsBetween(fromTag, toRef) {
@@ -200,43 +183,6 @@ function calculateCanary(ref) {
   };
 }
 
-function calculateStable(candidateTag, mainRef) {
-  const candidate = parseCanaryTag(candidateTag);
-  if (!tagExists(candidateTag)) throw new Error(`Canary tag does not exist: ${candidateTag}`);
-
-  const candidateSha = git(["rev-parse", `refs/tags/${candidateTag}^{commit}`]);
-  if (!isAncestor(candidateSha, mainRef)) {
-    throw new Error(`${candidateTag} is not contained in ${mainRef}.`);
-  }
-
-  const expected = calculateCanary(candidateSha);
-  if (expected.tag !== candidateTag) {
-    throw new Error(`Expected ${expected.tag} for ${candidateSha}, not ${candidateTag}.`);
-  }
-
-  const existing = existingTag(candidate.stableTag, candidateSha);
-  const currentStable = latestStable(mainRef);
-  if (!existing && currentStable.tag !== expected.previous_stable_tag) {
-    throw new Error(
-      `${candidateTag} is stale: it follows ${expected.previous_stable_tag}, but the current stable tag is ${currentStable.tag}.`,
-    );
-  }
-  if (!existing && compareVersions(candidate, currentStable) <= 0) {
-    throw new Error(`${candidateTag} does not advance beyond ${currentStable.tag}.`);
-  }
-
-  return {
-    tag: candidate.stableTag,
-    existing,
-    version: candidate.version,
-    version_name: candidate.version,
-    browser_version: candidate.version,
-    candidate_tag: candidateTag,
-    previous_stable_tag: expected.previous_stable_tag,
-    sha: candidateSha,
-  };
-}
-
 function parseArguments(arguments_) {
   const [command, ...rest] = arguments_;
   const options = {};
@@ -266,13 +212,7 @@ function main() {
     return;
   }
 
-  if (command === "stable") {
-    if (!options.candidate) throw new Error("stable requires --candidate <tag>.");
-    printOutputs(calculateStable(options.candidate, options.main_ref ?? "origin/main"));
-    return;
-  }
-
-  throw new Error("Usage: release-version.js canary [--ref <ref>] | stable --candidate <tag>");
+  throw new Error("Usage: release-version.js canary [--ref <ref>]");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
