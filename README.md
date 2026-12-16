@@ -54,6 +54,8 @@ A push to main tests and packages every workspace. The canary prerelease contain
 
 ## Independent production releases
 
+See the [unlisted publication guide and eight readiness reports](store/README.md) for setup and the two optional store delivery modes. GitHub-only is the default.
+
 Each eligible extension owns a CHANGELOG.md. Its newest numeric heading is the proposed production version. Previous sections document repository history, including the former shared release tags. The first independent release starts at 1.4.0. Add release notes and bump only the affected headings in a reviewed PR. Use a patch for fixes, a minor for features and a major for incompatible changes. This single version source avoids generated commits to main. A new version only becomes a release once its tag is published.
 
 1. After the merge, inspect the successful Test run and canary artefacts. Use a canary produced after the new naming, packaging and changelog changes landed.
