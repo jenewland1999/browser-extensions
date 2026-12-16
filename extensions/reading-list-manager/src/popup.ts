@@ -136,7 +136,7 @@ deleteButton.addEventListener("click", async () => {
   if (
     items.length === 0 ||
     !window.confirm(
-      `Clear all ${items.length} ${items.length === 1 ? "item" : "items"} from Chrome Reading List? This cannot be undone.`,
+      `Clear all ${items.length} ${items.length === 1 ? "item" : "items"} from Chrome Reading List? This can affect synced devices and cannot be undone.`,
     )
   ) {
     setBusy(false);

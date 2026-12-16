@@ -9,22 +9,22 @@
     "rule_resources": [
       {
         "id": "packages",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/packages.json"
       },
       {
         "id": "search",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/search.json"
       },
       {
         "id": "users",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/users.json"
       },
       {
         "id": "organizations",
-        "enabled": true,
+        "enabled": false,
         "path": "rules/organizations.json"
       }
     ]

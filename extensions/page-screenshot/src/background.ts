@@ -295,9 +295,15 @@ async function performCapture(
 chrome.runtime.onMessage.addListener(
   (
     message: { type?: string; captureType?: CaptureType; settings?: CaptureSettings },
-    _sender,
+    sender,
     sendResponse,
   ) => {
+    if (
+      sender.url !== chrome.runtime.getURL("popup.html") ||
+      !message ||
+      typeof message !== "object"
+    )
+      return false;
     if (message.type === "capture-result") {
       sendResponse(captureResult ?? {});
       captureResult = undefined;

@@ -20,6 +20,10 @@ folder.addEventListener("change", async () => {
       status.textContent = "Select only the copied LevelDB folder.";
       return;
     }
+    if (files.reduce((sum, file) => sum + file.size, 0) > 256 * 1024 * 1024) {
+      status.textContent = "Snapshot exceeds the 256 MiB processing limit.";
+      return;
+    }
     const { groups, skipped, orphaned } = readGroups(await savedRecords(files));
     const urls = groups.flatMap((group) => group.tabs.map((tab) => tab.url));
     const warnings = [

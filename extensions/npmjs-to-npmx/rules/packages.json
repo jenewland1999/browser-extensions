@@ -13,6 +13,8 @@
     },
     "condition": {
       "regexFilter": "^https?://(www\\.)?npmjs\\.com/package/",
+      "requestMethods": ["get"],
+      "isUrlFilterCaseSensitive": true,
       "resourceTypes": ["main_frame"]
     }
   }

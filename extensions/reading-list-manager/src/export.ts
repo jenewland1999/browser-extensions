@@ -92,14 +92,16 @@ export function createExportFilename(date: Date): string {
 }
 
 export function parseBookmarksHtml(html: string): Omit<ReadingListItem, "creationTime">[] {
-  const document = new DOMParser().parseFromString(html, "text/html");
+  // Template contents stay inert, including image and frame requests.
+  const template = document.createElement("template");
+  template.innerHTML = html;
   const entries: Omit<ReadingListItem, "creationTime">[] = [];
   const urls = new Set<string>();
 
-  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+  for (const link of template.content.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     let url: URL;
     try {
-      url = new URL(link.href);
+      url = new URL(link.getAttribute("href") ?? "");
     } catch {
       continue;
     }

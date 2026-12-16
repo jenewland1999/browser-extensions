@@ -12,6 +12,10 @@ export function getRedirectUrl(value: string, settings: Readonly<Settings>): str
 
   if (
     !settings.enabled ||
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.port ||
     !["npmjs.com", "www.npmjs.com"].includes(url.hostname) ||
     !ROUTES.some(([setting, pattern]) => settings[setting] && pattern.test(url.pathname))
   ) {
