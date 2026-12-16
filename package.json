@@ -4,7 +4,7 @@
   "description": "Private browser extension monorepo.",
   "type": "module",
   "scripts": {
-    "build": "turbo run build && pnpm normalize:archives",
+    "build": "turbo run build",
     "build:release": "node scripts/build-release.js",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",

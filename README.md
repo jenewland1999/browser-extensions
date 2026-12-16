@@ -20,8 +20,6 @@ Turborepo.
 
 - Node.js 26.13.0 or newer within the Node.js 26 LTS line
 - pnpm 12.18.0
-- `zip` for the extension workspace build scripts; root archive normalization
-  and validation do not require `unzip`
 - Chrome for Testing or Chromium for the unpacked-extension smoke test
 
 ## Commands
@@ -36,7 +34,7 @@ checking, build, tests, and exact ZIP-content checks. Run `pnpm format` to apply
 formatting and `pnpm smoke:chromium` to launch Chrome for Testing or Chromium
 with all built extensions loaded unpacked.
 
-Root builds rewrite the generated archives with fixed timestamps and entry
+Workspace and root builds use the same allowlist in `scripts/archive-spec.js` and write archives with fixed timestamps and entry
 ordering for deterministic, cross-platform ZIP output.
 
 Run one extension task with a workspace filter:

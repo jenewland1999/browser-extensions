@@ -5,8 +5,8 @@
   "description": "Redirect ServiceNow application services to the advanced view.",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.js",
-    "lint": "oxlint src scripts test",
+    "build": "node ../../scripts/build-extension.js",
+    "lint": "oxlint src test",
     "test": "pnpm run build && pnpm run test:unit",
     "test:unit": "node --test",
     "typecheck": "tsc --noEmit"
