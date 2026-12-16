@@ -1,8 +1,8 @@
 {
-  "name": "@browser-extensions/page-url-copier",
+  "name": "@browser-extensions/export-saved-groups",
   "version": "1.0.0",
   "private": true,
-  "description": "Copy the current URL with or without its query string.",
+  "description": "Export saved tab groups from a local Chromium snapshot.",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.js",

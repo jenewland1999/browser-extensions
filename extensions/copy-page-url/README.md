@@ -18,9 +18,9 @@ URL for pages that rely on query parameters, such as search results.
 
 ## Install unpacked
 
-1. Run `pnpm --filter @browser-extensions/page-url-copier build` from the repository root.
+1. Run `pnpm --filter @browser-extensions/copy-page-url build` from the repository root.
 2. Enable **Developer mode** at `chrome://extensions` and select **Load unpacked**.
-3. Select `extensions/page-url-copier/dist`.
+3. Select `extensions/copy-page-url/dist`.
 
 The extension uses `activeTab` on invocation and `clipboardWrite` to copy.
 Chromium versions without clipboard access in service workers use a temporary
