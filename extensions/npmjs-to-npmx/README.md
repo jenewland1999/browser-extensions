@@ -58,23 +58,23 @@ Developer mode and do not automatically propagate between profiles.
 
 ## Test
 
-Requires Node.js 24 or newer and pnpm. CI tests Node.js 24 and 26.
+Use Node.js 26.13.0 or newer within the 26 LTS line and the repository’s pinned pnpm version.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @browser-extensions/npmjs-to-npmx test
 ```
 
-Root `pnpm validate` formats all files, then runs lint, strict TypeScript type
+Root `pnpm validate` checks formatting, then runs lint, strict TypeScript type
 checking, build, and test tasks across monorepo. Tests verify permission scope,
-static rule shape, URL preservation, settings, omnibox behavior, and rejection
+static rule shape, URL preservation, settings, omnibox behaviour, and rejection
 of lookalike domains. Also load compiled `dist` directory in each target
 browser: browser performs final schema validation, and Chromium forks can
 differ.
 
 ## Build and audit
 
-On macOS/Linux with `zip` installed:
+Run the build from the repository root. On macOS or Linux you can also inspect the ZIP and calculate its checksum.
 
 ```sh
 pnpm --filter @browser-extensions/npmjs-to-npmx build
@@ -84,13 +84,13 @@ shasum -a 256 extensions/npmjs-to-npmx/dist/npmjs-to-npmx.zip
 
 Build compiles `src/*.ts` into readable JavaScript, copies static extension
 files into `dist`, and creates archive. Inspect archive against file list in
-`extensions/npmjs-to-npmx/scripts/build.js`. Archive is optional for personal
+`scripts/archive-spec.js`. Archive is optional for personal
 use because browsers load `dist` directly. Do not add runtime dependencies or
 minified code.
 
 ## Features
 
-- Redirect package, search, user, and organization pages.
+- Redirect package, search, user, and organisation pages.
 - Preserve URL path, query, and fragment.
 - Toggle all redirects or each route group from extension popup.
 - Type `npmx`, press `Tab`, then enter package name in address bar.
