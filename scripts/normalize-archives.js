@@ -8,8 +8,7 @@ import { archives } from "./archive-spec.js";
 // Constructed in local time because ZIP stores calendar fields without a time zone.
 const timestamp = new Date(1980, 0, 1);
 
-for (const { extension, archive, files } of archives) {
-  const outputDirectory = resolve("extensions", extension, "dist");
+export function writeArchive({ archive, files }, outputDirectory) {
   const contents = {};
 
   for (const file of files) {
@@ -19,3 +18,6 @@ for (const { extension, archive, files } of archives) {
   const data = zipSync(contents, { level: 9, mtime: timestamp });
   writeFileSync(resolve(outputDirectory, archive), data);
 }
+
+if (import.meta.main)
+  for (const spec of archives) writeArchive(spec, resolve("extensions", spec.extension, "dist"));
