@@ -1,5 +1,5 @@
 name: Stable release
-run-name: Promote ${{ inputs.candidate_tag }} · ${{ inputs.selection }} · dry run ${{ inputs.dry_run }}
+run-name: Promote ${{ inputs.candidate_tag }} · ${{ inputs.selection }} · ${{ inputs.delivery }} · dry run ${{ inputs.dry_run }}
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +15,15 @@ on:
       extensions:
         description: Comma-separated slugs for selected mode only
         type: string
+      delivery:
+        description: Chrome Web Store action after GitHub publication
+        type: choice
+        required: true
+        options: [github-only, staged-review, publish-after-review]
+      confirmed_unlisted:
+        description: I verified every selected item ID and its Unlisted visibility in the dashboard
+        type: boolean
+        default: false
       dry_run:
         description: Prepare the release plan without publishing
         type: boolean
@@ -43,6 +52,9 @@ jobs:
         with:
           node-version: 26.13.0
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Require Unlisted confirmation before any release side effects
+        if: "!inputs.dry_run && inputs.delivery != 'github-only' && !inputs.confirmed_unlisted"
+        run: exit 1
       - id: plan
         run: node scripts/promotion.js
         env:
@@ -94,3 +106,49 @@ jobs:
         run: |
           mv "promotion/$SLUG" candidate
           node scripts/publish-github.js
+
+  submit:
+    needs: [plan, publish]
+    if: inputs.delivery != 'github-only' && inputs.confirmed_unlisted && !inputs.dry_run && needs.plan.outputs.items != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.items) }}
+    environment: cws-${{ matrix.item.slug }}
+    name: ${{ inputs.delivery }} · ${{ matrix.item.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.0
+      - name: Download and verify the published GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.item.tag }}
+          FILE: ${{ matrix.item.file }}
+          SHA: ${{ matrix.item.sha }}
+          SLUG: ${{ matrix.item.slug }}
+          DIGEST: ${{ matrix.item.hash }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.immutable and (.draft | not) and (.prerelease | not)')" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$SHA"
+          gh release download "$TAG" --pattern "$FILE"
+          echo "$DIGEST  $FILE" | sha256sum -c -
+      - name: Submit the verified ZIP for Chrome review
+        env:
+          DELIVERY: ${{ inputs.delivery }}
+          UNLISTED: ${{ inputs.confirmed_unlisted }}
+          SLUG: ${{ matrix.item.slug }}
+          ITEM_SLUG: ${{ vars.CWS_EXTENSION }}
+          ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+          PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          FILE: ${{ matrix.item.file }}
+          VERSION: ${{ matrix.item.version }}
+          DIGEST: ${{ matrix.item.hash }}
+        run: node scripts/store-submit.js "$FILE"
