@@ -4,8 +4,8 @@ Click the toolbar icon in the window you want to copy. Paste the list anywhere
 that accepts plain text. Each URL appears on its own line in tab order,
 including pinned tabs, duplicate URLs and browser pages.
 
-The popup shows how many URLs were copied. For tabs still navigating, it uses
-the pending destination when available. Tabs without a URL are skipped. If
+The popup shows how many URLs were copied. It uses the last committed URL, falling back to
+the pending destination only when no URL has committed. Tabs without a URL are skipped. If
 there are no URLs to copy, the clipboard is left untouched.
 
 ## Install unpacked

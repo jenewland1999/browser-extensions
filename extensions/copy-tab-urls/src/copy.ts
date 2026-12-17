@@ -2,7 +2,7 @@ export async function copyTabUrls(tabs = chrome.tabs, clipboard = navigator.clip
   const windowTabs = await tabs.query({ currentWindow: true });
   const urls = windowTabs
     .sort((a, b) => a.index - b.index)
-    .map((tab) => tab.pendingUrl || tab.url)
+    .map((tab) => tab.url || tab.pendingUrl)
     .filter((url) => url);
 
   if (urls.length > 0) {
