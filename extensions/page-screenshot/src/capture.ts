@@ -33,11 +33,15 @@ export class CaptureLock {
   private locked = false;
 
   tryAcquire(): (() => void) | undefined {
-    if (this.locked) return undefined;
+    if (this.locked) {
+      return undefined;
+    }
     this.locked = true;
     let released = false;
     return () => {
-      if (released) return;
+      if (released) {
+        return;
+      }
       released = true;
       this.locked = false;
     };
@@ -85,13 +89,14 @@ export function validatePageMetrics(metrics: PageMetrics): void {
   }
 }
 
-export function limitPageMetricsForCapture(metrics: PageMetrics): PageMetrics {
+export function validateFullPage(metrics: PageMetrics): void {
   validatePageMetrics(metrics);
-  const maximumHeight = Math.max(metrics.viewportHeight, captureLimits.maxFullPageHeight);
-  return {
-    ...metrics,
-    height: Math.min(metrics.height, maximumHeight),
-  };
+  if (metrics.height > captureLimits.maxFullPageHeight) {
+    throw new Error(
+      `This page is ${metrics.height.toLocaleString("en-GB")} CSS pixels high. Full page is limited to ${captureLimits.maxFullPageHeight.toLocaleString("en-GB")} to bound memory use and scrolling. Use Viewport instead.`,
+    );
+  }
+  validateCanvasDimensions(metrics.width, metrics.height);
 }
 
 export function validateCanvasDimensions(
@@ -230,9 +235,15 @@ export function getCaptureTilePhase(index: number, tileCount: number): CaptureTi
   ) {
     throw new Error(`Invalid capture tile position: ${index} of ${tileCount}.`);
   }
-  if (tileCount === 1) return "single";
-  if (index === 0) return "first";
-  if (index === tileCount - 1) return "last";
+  if (tileCount === 1) {
+    return "single";
+  }
+  if (index === 0) {
+    return "first";
+  }
+  if (index === tileCount - 1) {
+    return "last";
+  }
   return "middle";
 }
 

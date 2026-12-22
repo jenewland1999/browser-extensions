@@ -23,13 +23,17 @@ export function normalizeSettings(value: unknown): Settings {
   const settings = { ...DEFAULT_SETTINGS };
   for (const key of ["enabled", ...RULESET_IDS] as const) {
     const field = candidate[key];
-    if (typeof field === "boolean") settings[key] = field;
+    if (typeof field === "boolean") {
+      settings[key] = field;
+    }
   }
   return settings;
 }
 
 export function isSettings(value: unknown): value is Settings {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
   return ["enabled", ...RULESET_IDS].every(
     (key) => typeof (value as Record<string, unknown>)[key] === "boolean",
   );

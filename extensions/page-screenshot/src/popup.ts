@@ -8,7 +8,9 @@ import {
 type CaptureType = "viewport" | "full-page";
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
-  if (!element) throw new Error(`Missing popup element: ${selector}`);
+  if (!element) {
+    throw new Error(`Missing popup element: ${selector}`);
+  }
   return element;
 }
 
@@ -22,6 +24,36 @@ const qualityValue = requireElement<HTMLOutputElement>("#quality-value");
 const qualityNote = requireElement<HTMLElement>("#quality-note");
 const configureShortcuts = requireElement<HTMLButtonElement>("#configure-shortcuts");
 const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[data-capture]")];
+
+let capturing = false;
+let fullPageAvailable = false;
+
+function updateButtons(): void {
+  for (const button of buttons) {
+    button.disabled =
+      capturing || (button.dataset["capture"] === "full-page" && !fullPageAvailable);
+  }
+}
+
+async function checkHeight(): Promise<void> {
+  const note = requireElement<HTMLElement>("#height-note");
+  if (!chrome.extension.getViews({ type: "popup" }).includes(window)) {
+    note.textContent = "Open the toolbar popup on a website to check its height.";
+    return;
+  }
+  try {
+    const result: { available: boolean; error?: string } = await chrome.runtime.sendMessage({
+      type: "check-full-page",
+    });
+    fullPageAvailable = result.available === true;
+    note.textContent = fullPageAvailable
+      ? "Up to 10,000 CSS pixels high"
+      : (result.error ?? "Cannot measure this page.");
+  } catch {
+    note.textContent = "Cannot measure this page. Reopen the popup to retry.";
+  }
+  updateButtons();
+}
 
 function renderSettings(settings: CaptureSettings): void {
   askWhere.checked = settings.askWhereToSave;
@@ -55,7 +87,8 @@ async function saveSettings(): Promise<CaptureSettings> {
 for (const button of buttons) {
   button.addEventListener("click", async () => {
     const captureType = button.dataset["capture"] as CaptureType;
-    for (const item of buttons) item.disabled = true;
+    capturing = true;
+    updateButtons();
     status.classList.remove("error");
     status.textContent = "Capturing...";
 
@@ -66,13 +99,16 @@ for (const button of buttons) {
         captureType,
         settings,
       })) as { error?: string; saved?: boolean };
-      if (response.error) throw new Error(response.error);
+      if (response.error) {
+        throw new Error(response.error);
+      }
       status.textContent = response.saved ? "Saved." : "Screenshot failed.";
     } catch (error) {
       status.classList.add("error");
       status.textContent = error instanceof Error ? error.message : "Screenshot failed.";
     } finally {
-      for (const item of buttons) item.disabled = false;
+      capturing = false;
+      updateButtons();
     }
   });
 }
@@ -85,7 +121,7 @@ configureShortcuts.addEventListener("click", () => {
   void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
 });
 
-void Promise.all([loadSettings(), chrome.commands.getAll()]).then(([, commands]) => {
+void Promise.all([loadSettings(), chrome.commands.getAll(), checkHeight()]).then(([, commands]) => {
   for (const command of commands) {
     const suffix = command.name === "capture-viewport" ? "viewport" : "full-page";
     const shortcut = requireElement<HTMLElement>(`#shortcut-${suffix}`);

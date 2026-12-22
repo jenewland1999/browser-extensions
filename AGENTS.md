@@ -34,6 +34,8 @@
 
 ## Engineering principles
 
+- Always use braces for control flow, including single statements. Write new tests in TypeScript.
+
 - Use a kebab-case slug for the folder, package suffix, artefacts and internal identifiers. Use the manifest name in user-facing text. Preserve Tessera’s independent branding.
 - Treat imported files, messages and persisted data as untrusted. Bound work before allocation, validate at entry and keep sensitive data out of logs.
 - Preserve keyboard access, visible focus, accessible names, status feedback and recovery from interrupted operations. Use British English.

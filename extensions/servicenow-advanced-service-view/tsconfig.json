@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "compilerOptions": { "moduleDetection": "legacy", "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": { "moduleDetection": "auto", "rootDir": "src", "outDir": "dist" },
   "include": ["src/**/*.ts"],
   "extends": "../../tsconfig.base.json"
 }

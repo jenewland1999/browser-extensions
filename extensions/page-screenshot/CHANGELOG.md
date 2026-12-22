@@ -2,7 +2,7 @@
 
 ## 1.4.0
 
-- Show the scrolling capture limit and restrict capture requests to the popup. Requires Chrome 127 or later.
+- Check the page before enabling Full page, offer Viewport above 10,000 CSS pixels and restrict capture requests to the popup. Requires Chrome 127 or later.
 
 ## 1.3.0
 

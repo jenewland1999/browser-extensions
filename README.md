@@ -50,9 +50,27 @@ To install a packaged stable or canary build, see
 
 ## Canary releases
 
+```mermaid
+flowchart TD
+  A["Push to main after merge"] --> B["Validate and build all eight extensions"]
+  B --> C["Package ZIPs and checksums"]
+  B --> D["Collect changes since the previous canary"]
+  C --> E["Create tag and immutable GitHub prerelease"]
+  D --> E
+```
+
 A push to main tests and packages every workspace. The canary prerelease contains all eight ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The tag uses the existing shared Conventional Commit baseline and a unique commit count. The shared version prefix is a channel identifier. Production versions advance independently. Keep release immutability enabled. A retry checks all GitHub asset digests and refuses conflicting tags or drafts.
 
 ## Independent production releases
+
+```mermaid
+flowchart TD
+  A["Manual Stable release on main"] --> B["Verify canary and select extensions"]
+  B --> C{"Dry run or no changes?"}
+  C -->|Yes| D["Report plan and stop"]
+  C -->|No| E["Approve each GitHub release"]
+  E --> F["Publish independent tag, ZIP and changelog"]
+```
 
 Each eligible extension owns a CHANGELOG.md. Its newest numeric heading is the proposed production version. Previous sections document repository history, including the former shared release tags. The first independent release starts at 1.4.0. Add release notes and bump only the affected headings in a reviewed PR. Use a patch for fixes, a minor for features and a major for incompatible changes. This single version source avoids generated commits to main. A new version only becomes a release once its tag is published.
 

@@ -9,18 +9,25 @@ export function setViewportElementsForCapture(phase: ViewportCapturePhase): void
   const viewportEdgeZone = Math.max(64, viewportHeight * 0.25);
 
   const restoreElement = (element: HTMLElement): void => {
-    if (!element.hasAttribute(hiddenAttribute)) return;
+    if (!element.hasAttribute(hiddenAttribute)) {
+      return;
+    }
     const style = element.dataset[styleAttribute] ?? "";
     const hadStyle = element.dataset[hadStyleAttribute] === "true";
     delete element.dataset[styleAttribute];
     delete element.dataset[hadStyleAttribute];
     delete element.dataset["pageScreenshotHidden"];
-    if (hadStyle) element.setAttribute("style", style);
-    else element.removeAttribute("style");
+    if (hadStyle) {
+      element.setAttribute("style", style);
+    } else {
+      element.removeAttribute("style");
+    }
   };
 
   const hideElement = (element: HTMLElement): void => {
-    if (element.hasAttribute(hiddenAttribute)) return;
+    if (element.hasAttribute(hiddenAttribute)) {
+      return;
+    }
     element.dataset[styleAttribute] = element.getAttribute("style") ?? "";
     element.dataset[hadStyleAttribute] = String(element.hasAttribute("style"));
     element.dataset["pageScreenshotHidden"] = "";
@@ -44,10 +51,18 @@ export function setViewportElementsForCapture(phase: ViewportCapturePhase): void
       isInsetSet(computedStyle.right) || rect.right >= window.innerWidth - edgeTolerance;
     const spansMostViewportHeight = rect.height >= viewportHeight * 0.75 && (top || bottom);
 
-    if ((left || right) && spansMostViewportHeight) return "side";
-    if (bottom) return "bottom";
-    if (top) return "top";
-    if (left || right) return "side";
+    if ((left || right) && spansMostViewportHeight) {
+      return "side";
+    }
+    if (bottom) {
+      return "bottom";
+    }
+    if (top) {
+      return "top";
+    }
+    if (left || right) {
+      return "side";
+    }
     return "top";
   };
 
@@ -56,10 +71,15 @@ export function setViewportElementsForCapture(phase: ViewportCapturePhase): void
 
   for (const element of document.querySelectorAll<HTMLElement>("body *")) {
     const position = getComputedStyle(element).position;
-    if (position !== "fixed" && position !== "sticky") continue;
+    if (position !== "fixed" && position !== "sticky") {
+      continue;
+    }
 
-    if (shouldShow(getAttachment(element))) restoreElement(element);
-    else hideElement(element);
+    if (shouldShow(getAttachment(element))) {
+      restoreElement(element);
+    } else {
+      hideElement(element);
+    }
   }
 }
 
@@ -70,7 +90,10 @@ export function restoreViewportElements(): void {
     delete element.dataset["pageScreenshotStyle"];
     delete element.dataset["pageScreenshotHadStyle"];
     delete element.dataset["pageScreenshotHidden"];
-    if (hadStyle) element.setAttribute("style", style);
-    else element.removeAttribute("style");
+    if (hadStyle) {
+      element.setAttribute("style", style);
+    } else {
+      element.removeAttribute("style");
+    }
   }
 }

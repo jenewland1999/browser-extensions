@@ -16,7 +16,9 @@ function decodeTarget(value: string): string | null {
       return null;
     }
 
-    if (next === decoded) return decoded;
+    if (next === decoded) {
+      return decoded;
+    }
     decoded = next;
   }
 
@@ -29,10 +31,14 @@ function getSimpleApplicationServiceQuery(url: URL): URLSearchParams | null {
     return new URLSearchParams(url.search);
   }
 
-  if (!url.pathname.startsWith(NAVIGATION_TARGET_PREFIX)) return null;
+  if (!url.pathname.startsWith(NAVIGATION_TARGET_PREFIX)) {
+    return null;
+  }
 
   const target = decodeTarget(url.pathname.slice(NAVIGATION_TARGET_PREFIX.length));
-  if (target === null) return null;
+  if (target === null) {
+    return null;
+  }
 
   const queryStart = target.indexOf("?");
   if (queryStart === -1 || target.slice(0, queryStart) !== SIMPLE_APPLICATION_SERVICE_TARGET) {
@@ -50,10 +56,14 @@ function getAdvancedApplicationServiceUrl(value: string): string | null {
     return null;
   }
 
-  if (url.origin !== SERVICE_NOW_ORIGIN) return null;
+  if (url.origin !== SERVICE_NOW_ORIGIN) {
+    return null;
+  }
 
   const sysId = getSimpleApplicationServiceQuery(url)?.get("sys_id") ?? null;
-  if (sysId === null || !SYS_ID_PATTERN.test(sysId)) return null;
+  if (sysId === null || !SYS_ID_PATTERN.test(sysId)) {
+    return null;
+  }
 
   const advancedTarget = `${ADVANCED_APPLICATION_SERVICE_TARGET}?sys_id=${encodeURIComponent(sysId)}&sysparm_stack=no`;
   url.pathname = `${NAVIGATION_TARGET_PREFIX}${encodeURIComponent(advancedTarget)}`;

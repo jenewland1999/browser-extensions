@@ -114,7 +114,12 @@ button[data-capture] {
     background 120ms ease;
 }
 
-button[data-capture]:hover {
+button[data-capture]:disabled {
+  cursor: not-allowed;
+  background: transparent;
+}
+
+button[data-capture]:enabled:hover {
   background: #1b1e22;
   border-color: var(--accent);
   transform: translateX(2px);
