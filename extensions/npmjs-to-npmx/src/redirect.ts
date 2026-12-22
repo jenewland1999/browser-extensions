@@ -12,6 +12,10 @@ export function getRedirectUrl(value: string, settings: Readonly<Settings>): str
 
   if (
     !settings.enabled ||
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.port ||
     !["npmjs.com", "www.npmjs.com"].includes(url.hostname) ||
     !ROUTES.some(([setting, pattern]) => settings[setting] && pattern.test(url.pathname))
   ) {
@@ -26,7 +30,9 @@ export function getRedirectUrl(value: string, settings: Readonly<Settings>): str
 
 export function getOmniboxUrl(value: string): string {
   const query = value.trim();
-  if (!query) return "https://npmx.dev/";
+  if (!query) {
+    return "https://npmx.dev/";
+  }
 
   const search = query.match(/^(?:(?:s|search)\s+|\?\s*)(.+)$/i);
   const searchQuery = search?.[1];

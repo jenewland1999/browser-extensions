@@ -19,5 +19,8 @@ export function writeArchive({ archive, files }, outputDirectory) {
   writeFileSync(resolve(outputDirectory, archive), data);
 }
 
-if (import.meta.main)
-  for (const spec of archives) writeArchive(spec, resolve("extensions", spec.extension, "dist"));
+if (import.meta.main) {
+  for (const spec of archives) {
+    writeArchive(spec, resolve("extensions", spec.extension, "dist"));
+  }
+}

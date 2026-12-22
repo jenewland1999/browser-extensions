@@ -75,7 +75,9 @@ export class PersistenceCoordinator<T> {
   }
 
   async reset(): Promise<boolean> {
-    if (this.#resetting) return false;
+    if (this.#resetting) {
+      return false;
+    }
     this.#resetting = true;
     this.#generation += 1;
     this.#deferredExternal = undefined;
@@ -99,30 +101,40 @@ export class PersistenceCoordinator<T> {
 
   async #write(snapshot: T, generation: number): Promise<void> {
     await this.#options.withLock(async () => {
-      if (generation !== this.#generation || this.#resetting) return;
+      if (generation !== this.#generation || this.#resetting) {
+        return;
+      }
       const current = await this.#options.read();
       const currentRevision = current?.revision ?? 0;
       if (currentRevision !== this.#revision) {
         this.#generation += 1;
-        if (current) this.#deferredExternal = current;
+        if (current) {
+          this.#deferredExternal = current;
+        }
         this.#options.reportConflict();
         return;
       }
       const next = { revision: currentRevision + 1, data: snapshot };
       await this.#options.write(next);
-      if (generation === this.#generation && !this.#resetting) this.#revision = next.revision;
+      if (generation === this.#generation && !this.#resetting) {
+        this.#revision = next.revision;
+      }
     });
   }
 
   #flushExternal(): void {
-    if (this.#pending > 0 || this.#resetting || !this.#deferredExternal) return;
+    if (this.#pending > 0 || this.#resetting || !this.#deferredExternal) {
+      return;
+    }
     const value = this.#deferredExternal;
     this.#deferredExternal = undefined;
     this.#acceptExternal(value);
   }
 
   #acceptExternal(value: Revisioned<T>): void {
-    if (value.revision === this.#revision) return;
+    if (value.revision === this.#revision) {
+      return;
+    }
     this.#generation += 1;
     this.#revision = value.revision;
     this.#options.applyExternal(value);

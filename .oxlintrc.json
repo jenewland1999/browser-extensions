@@ -5,6 +5,7 @@
     "correctness": "error"
   },
   "rules": {
+    "curly": ["error", "all"],
     "no-debugger": "error",
     "no-eval": "error",
     "unicorn/prefer-node-protocol": "error"

@@ -15,7 +15,9 @@ async function writeClipboard(text: string): Promise<void> {
     });
   }
   try {
-    if ((await chrome.runtime.sendMessage({ text })) !== true) throw new Error("Copy failed");
+    if ((await chrome.runtime.sendMessage({ text })) !== true) {
+      throw new Error("Copy failed");
+    }
   } finally {
     await chrome.offscreen.closeDocument();
   }
@@ -50,7 +52,9 @@ function copy(tab: chrome.tabs.Tab | undefined, includeQuery: boolean): void {
   pending = pending
     .then(async () => {
       const tabId = tab?.id;
-      if (tabId === undefined) return;
+      if (tabId === undefined) {
+        return;
+      }
       let badge = "!";
       try {
         if (tab?.url) {

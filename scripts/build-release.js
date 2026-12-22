@@ -13,7 +13,9 @@ const releaseTagPattern = new RegExp(
 const chromeVersionPattern = /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,3}$/;
 
 export function validateReleaseMetadata({ tag, browserVersion, versionName }) {
-  if (!releaseTagPattern.test(tag)) throw new Error(`Invalid release tag: ${tag}`);
+  if (!releaseTagPattern.test(tag)) {
+    throw new Error(`Invalid release tag: ${tag}`);
+  }
   if (versionName !== tag.slice(1)) {
     throw new Error(`Version name ${versionName} does not match ${tag}.`);
   }
@@ -32,7 +34,9 @@ export function releaseAssetName(archive, tag) {
 }
 
 function parseArguments(arguments_) {
-  if (arguments_[0] === "--") arguments_ = arguments_.slice(1);
+  if (arguments_[0] === "--") {
+    arguments_ = arguments_.slice(1);
+  }
   const options = {};
   for (let index = 0; index < arguments_.length; index += 2) {
     const name = arguments_[index];

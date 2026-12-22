@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Copy Page URL · Keyboard shortcuts</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        background: #101216;
+        color: #f6f8fa;
+      }
+      main {
+        max-width: 32rem;
+        margin: 10vh auto;
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 2rem;
+        letter-spacing: -0.04em;
+        margin: 0.6rem 0;
+      }
+      p {
+        color: #c4cbd5;
+        margin: 0 0 1.5rem;
+      }
+      div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 1rem 0;
+        border-top: 1px solid #343941;
+      }
+      kbd {
+        background: #252b34;
+        padding: 0.3rem 0.6rem;
+        border-radius: 0.4rem;
+      }
+      button {
+        font: inherit;
+        background: #a9e7dd;
+        color: #102322;
+        border: none;
+        border-radius: 0.5rem;
+        padding: 0.6rem 1rem;
+        cursor: pointer;
+        margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="icons/icon-128.png" width="64" height="64" alt="" />
+      <h1>Copy Page URL</h1>
+      <p>
+        Click the toolbar icon to copy the address without its query string. Both shortcuts keep the
+        fragment after #. Check links for private details before sharing.
+      </p>
+      <div>Without query string <kbd id="copy-url"></kbd></div>
+      <div>Full address <kbd id="copy-full-url"></kbd></div>
+      <button type="button">Change shortcuts in Chrome</button>
+    </main>
+    <script type="module" src="shortcuts.js"></script>
+  </body>
+</html>
