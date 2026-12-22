@@ -106,7 +106,9 @@ export function parseBookmarksHtml(html: string): Omit<ReadingListItem, "creatio
       continue;
     }
 
-    if (!["http:", "https:"].includes(url.protocol) || urls.has(url.href)) continue;
+    if (!["http:", "https:"].includes(url.protocol) || urls.has(url.href)) {
+      continue;
+    }
     if (entries.length === MAX_IMPORT_ENTRIES) {
       throw new Error(`Import files can contain at most ${MAX_IMPORT_ENTRIES} web links.`);
     }

@@ -28,12 +28,15 @@ for (const { extension, archive } of archives) {
     );
     let js = 0;
     for (const [path, bytes] of Object.entries(files)) {
-      if (path.endsWith(".js")) js += bytes.length;
-      if (path.endsWith(".html"))
+      if (path.endsWith(".js")) {
+        js += bytes.length;
+      }
+      if (path.endsWith(".html")) {
         assert.doesNotMatch(
           new TextDecoder().decode(bytes),
           /<script\b[^>]*\bsrc\s*=\s*["'](?:https?:)?\/\//i,
         );
+      }
     }
     console.log(extension, "ZIP bytes", zip.length, "JS bytes", js);
     assert.ok(zip.length <= zipKiB * 1024, `ZIP exceeds ${zipKiB} KiB`);

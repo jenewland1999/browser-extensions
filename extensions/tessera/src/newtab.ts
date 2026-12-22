@@ -41,7 +41,9 @@ let deferredInitialValue: unknown;
 
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
-  if (!element) throw new Error(`Missing new tab element: ${selector}`);
+  if (!element) {
+    throw new Error(`Missing new tab element: ${selector}`);
+  }
   return element;
 }
 
@@ -223,16 +225,23 @@ const SELECT_ICONS: Record<string, Record<string, string>> = {
 function setIcons(root: ParentNode = document): void {
   for (const element of root.querySelectorAll<HTMLElement>("[data-icon]")) {
     const name = element.dataset["icon"];
-    if (!name || element.querySelector("svg")) continue;
+    if (!name || element.querySelector("svg")) {
+      continue;
+    }
     element.insertAdjacentHTML("afterbegin", icon(name));
   }
 }
 
 document.addEventListener("pointerdown", (event) => {
   const target = event.target as Element;
-  if (target.closest(".select-control, .select-list")) return;
-  for (const select of document.querySelectorAll<HTMLSelectElement>("select[data-enhanced='true']"))
+  if (target.closest(".select-control, .select-list")) {
+    return;
+  }
+  for (const select of document.querySelectorAll<HTMLSelectElement>(
+    "select[data-enhanced='true']",
+  )) {
     select.dispatchEvent(new Event("select-close"));
+  }
 });
 
 function placeListbox(
@@ -267,7 +276,9 @@ function enhanceSelects(root: ParentNode = document): void {
   for (const select of root.querySelectorAll<HTMLSelectElement>(
     "select:not(#background-pattern)",
   )) {
-    if (select.dataset["enhanced"] === "true") continue;
+    if (select.dataset["enhanced"] === "true") {
+      continue;
+    }
     select.dataset["enhanced"] = "true";
     select.classList.add("native-select");
     const control = document.createElement("div");
@@ -287,8 +298,12 @@ function enhanceSelects(root: ParentNode = document): void {
       control.classList.add("accent-select");
       list.classList.add("accent-list");
     }
-    if (toneSelect) list.classList.add("tone-list");
-    if (optionIcons) list.classList.add("icon-list");
+    if (toneSelect) {
+      list.classList.add("tone-list");
+    }
+    if (optionIcons) {
+      list.classList.add("icon-list");
+    }
     list.setAttribute("role", "listbox");
     list.hidden = true;
     let activeIndex = select.selectedIndex;
@@ -296,11 +311,15 @@ function enhanceSelects(root: ParentNode = document): void {
       button.replaceChildren();
       const selectedOption = select.selectedOptions[0];
       const selectedIcon = selectedOption ? optionIcons?.[selectedOption.value] : undefined;
-      if (selectedIcon) button.insertAdjacentHTML("beforeend", icon(selectedIcon, 14));
+      if (selectedIcon) {
+        button.insertAdjacentHTML("beforeend", icon(selectedIcon, 14));
+      }
       button.append(selectedOption?.textContent ?? "");
       if (accentSelect) {
         for (const className of button.classList) {
-          if (className.startsWith("color-")) button.classList.remove(className);
+          if (className.startsWith("color-")) {
+            button.classList.remove(className);
+          }
         }
         button.classList.add(`color-${select.value}`);
       }
@@ -314,11 +333,15 @@ function enhanceSelects(root: ParentNode = document): void {
       list.hidden = true;
       button.setAttribute("aria-expanded", "false");
       control.append(list);
-      if (accentSelect) previewAccent(select.value);
+      if (accentSelect) {
+        previewAccent(select.value);
+      }
     };
     const commit = (index: number): void => {
       const option = select.options[index];
-      if (!option) return;
+      if (!option) {
+        return;
+      }
       select.value = option.value;
       sync();
       close();
@@ -332,17 +355,26 @@ function enhanceSelects(root: ParentNode = document): void {
         option.type = "button";
         option.setAttribute("role", "option");
         const optionIcon = optionIcons?.[source.value];
-        if (optionIcon) option.insertAdjacentHTML("beforeend", icon(optionIcon, 14));
+        if (optionIcon) {
+          option.insertAdjacentHTML("beforeend", icon(optionIcon, 14));
+        }
         option.append(source.textContent ?? "");
-        if (accentSelect) option.classList.add(`color-${source.value}`);
+        if (accentSelect) {
+          option.classList.add(`color-${source.value}`);
+        }
         option.addEventListener("pointerenter", () => {
           activeIndex = index;
-          for (const [candidateIndex, candidate] of [...list.children].entries())
+          for (const [candidateIndex, candidate] of [...list.children].entries()) {
             candidate.classList.toggle("active", candidateIndex === activeIndex);
-          if (accentSelect) previewAccent(source.value);
+          }
+          if (accentSelect) {
+            previewAccent(source.value);
+          }
         });
         option.addEventListener("focus", () => {
-          if (accentSelect) previewAccent(source.value);
+          if (accentSelect) {
+            previewAccent(source.value);
+          }
         });
         option.addEventListener("click", () => commit(index));
         return option;
@@ -356,10 +388,14 @@ function enhanceSelects(root: ParentNode = document): void {
       placeListbox(button, list, 240, toneSelect ? 40 : 180);
     };
     const previewAccent = (accent: string): void => {
-      if (!accentSelect || !selectedId) return;
+      if (!accentSelect || !selectedId) {
+        return;
+      }
       const selected = document.querySelector<HTMLElement>(`[data-id="${CSS.escape(selectedId)}"]`);
       for (const className of selected?.classList ?? []) {
-        if (className.startsWith("color-")) selected?.classList.remove(className);
+        if (className.startsWith("color-")) {
+          selected?.classList.remove(className);
+        }
       }
       selected?.classList.add(`color-${accent}`);
     };
@@ -369,13 +405,19 @@ function enhanceSelects(root: ParentNode = document): void {
         for (const other of document.querySelectorAll<HTMLSelectElement>(
           "select[data-enhanced='true']",
         )) {
-          if (other !== select) other.dispatchEvent(new Event("select-close"));
+          if (other !== select) {
+            other.dispatchEvent(new Event("select-close"));
+          }
         }
         openList();
-      } else close();
+      } else {
+        close();
+      }
     });
     const handleKeydown = (event: KeyboardEvent): void => {
-      if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"].includes(event.key)) return;
+      if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"].includes(event.key)) {
+        return;
+      }
       event.preventDefault();
       if (event.key === "Escape") {
         close();
@@ -389,15 +431,21 @@ function enhanceSelects(root: ParentNode = document): void {
         commit(activeIndex);
         return;
       }
-      if (event.key === "Home") activeIndex = 0;
-      else if (event.key === "End") activeIndex = select.options.length - 1;
-      else
+      if (event.key === "Home") {
+        activeIndex = 0;
+      } else if (event.key === "End") {
+        activeIndex = select.options.length - 1;
+      } else {
         activeIndex =
           (activeIndex + (event.key === "ArrowDown" ? 1 : -1) + select.options.length) %
           select.options.length;
-      for (const [index, option] of [...list.children].entries())
+      }
+      for (const [index, option] of [...list.children].entries()) {
         option.classList.toggle("active", index === activeIndex);
-      if (accentSelect) previewAccent(select.options[activeIndex]?.value ?? select.value);
+      }
+      if (accentSelect) {
+        previewAccent(select.options[activeIndex]?.value ?? select.value);
+      }
     };
     control.addEventListener("keydown", handleKeydown);
     list.addEventListener("keydown", handleKeydown);
@@ -419,7 +467,9 @@ function showToast(message: string, error = false): void {
 }
 
 function completeOnboarding(): void {
-  if (onboardingComplete) return;
+  if (onboardingComplete) {
+    return;
+  }
   onboardingComplete = true;
   void chrome.storage.local.set({ [ONBOARDING_KEY]: true });
 }
@@ -442,7 +492,9 @@ function storedData(value: unknown): Revisioned<StartPageData> {
 
 function applyStoredData(next: { revision: number; data: StartPageData }): void {
   data = next.data;
-  if (selectedId && !findNode(data.sections, selectedId)) selectedId = undefined;
+  if (selectedId && !findNode(data.sections, selectedId)) {
+    selectedId = undefined;
+  }
   applyAppearance();
   render();
 }
@@ -491,7 +543,9 @@ function applyAppearance(): void {
   themeSelect.value = data.theme;
   backgroundPatternSelect.value = data.backgroundPattern;
   setPatternButtonLabel();
-  for (const input of backgroundTypeInputs) input.checked = input.value === data.backgroundType;
+  for (const input of backgroundTypeInputs) {
+    input.checked = input.value === data.backgroundType;
+  }
   patternControls.hidden = data.backgroundType !== "pattern";
   imageControls.hidden = data.backgroundType !== "image";
   backgroundColorControls.hidden = data.backgroundType === "image";
@@ -499,7 +553,9 @@ function applyAppearance(): void {
     "--page-background",
     resolvedBackgroundColor(data.backgroundColor),
   );
-  if (data.backgroundColor) backgroundColorInput.value = data.backgroundColor;
+  if (data.backgroundColor) {
+    backgroundColorInput.value = data.backgroundColor;
+  }
   for (const swatch of backgroundColorControls.querySelectorAll<HTMLButtonElement>(
     "[data-background-color]",
   )) {
@@ -517,8 +573,9 @@ function applyAppearance(): void {
   densitySelect.value = data.density;
   inspectorModeSelect.value = data.inspectorMode;
   inspectorSideSelect.value = data.inspectorSide;
-  for (const select of [themeSelect, densitySelect, inspectorModeSelect, inspectorSideSelect])
+  for (const select of [themeSelect, densitySelect, inspectorModeSelect, inspectorSideSelect]) {
     select.dispatchEvent(new Event("select-sync"));
+  }
   showItemCountsInput.checked = data.showItemCounts;
   customSpacing.hidden = data.density !== "custom";
   document.body.classList.toggle("inspector-docked", data.inspectorMode === "docked");
@@ -551,11 +608,15 @@ function setPatternButtonLabel(): void {
 }
 
 function resolvedBackgroundColor(color: string): string {
-  if (!color) return "var(--bg)";
+  if (!color) {
+    return "var(--bg)";
+  }
   const darkTheme = ["dark", "rose-pine", "vercel", "github-dark"].includes(data.theme);
   const dark =
     data.theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : darkTheme;
-  if (!dark) return color;
+  if (!dark) {
+    return color;
+  }
   const darkPresets: Record<string, string> = {
     "#ffffff": "#111110",
     "#f8fafc": "#111827",
@@ -579,16 +640,22 @@ function faviconBackgroundEnabled(node: LinkNode): boolean {
 }
 
 function setFaviconBackground(node: LinkNode, enabled: boolean): void {
-  if (darkScheme()) node.faviconBackgroundDark = enabled;
-  else node.faviconBackgroundLight = enabled;
+  if (darkScheme()) {
+    node.faviconBackgroundDark = enabled;
+  } else {
+    node.faviconBackgroundLight = enabled;
+  }
 }
 
 function openPanel(id?: string): void {
   selectedId = id;
   if (id) {
     const node = findNode(data.sections, id);
-    if (node?.type === "section") lastSectionId = node.id;
-    else lastSectionId = findParentSection(data.sections, id)?.id ?? lastSectionId;
+    if (node?.type === "section") {
+      lastSectionId = node.id;
+    } else {
+      lastSectionId = findParentSection(data.sections, id)?.id ?? lastSectionId;
+    }
   }
   panel.classList.add("open");
   document.body.classList.add("inspector-open");
@@ -639,25 +706,39 @@ function normalizeUrl(value: string): string {
 function openLink(url: string, mode: OpenMode): void {
   try {
     const destination = new URL(normalizeUrl(url));
-    if (!["http:", "https:"].includes(destination.protocol)) throw new Error();
-    if (mode === "tab") void chrome.tabs.create({ url: destination.href });
-    else if (mode === "window") void chrome.windows.create({ url: destination.href });
-    else window.location.assign(destination.href);
+    if (!["http:", "https:"].includes(destination.protocol)) {
+      throw new Error();
+    }
+    if (mode === "tab") {
+      void chrome.tabs.create({ url: destination.href });
+    } else if (mode === "window") {
+      void chrome.windows.create({ url: destination.href });
+    } else {
+      window.location.assign(destination.href);
+    }
   } catch {
     showToast("Enter a valid http or https URL.", true);
   }
 }
 
 function renderNode(node: Node, depth: number): HTMLElement {
-  if (node.type === "link") return renderLink(node);
+  if (node.type === "link") {
+    return renderLink(node);
+  }
   const section = document.createElement("section");
   section.className = `section color-${node.color}`;
   section.dataset["id"] = node.id;
   section.dataset["type"] = "section";
   section.style.setProperty("--grow", String(node.grow));
-  if (node.collapsed) section.classList.add("collapsed");
-  if (selectedId === node.id) section.classList.add("selected");
-  if (selectedIds.has(node.id)) section.classList.add("multi-selected");
+  if (node.collapsed) {
+    section.classList.add("collapsed");
+  }
+  if (selectedId === node.id) {
+    section.classList.add("selected");
+  }
+  if (selectedIds.has(node.id)) {
+    section.classList.add("multi-selected");
+  }
 
   const header = document.createElement("header");
   header.className = "section-header";
@@ -696,10 +777,15 @@ function renderNode(node: Node, depth: number): HTMLElement {
     void persistAndRender();
   });
   header.addEventListener("click", (event) => {
-    if ((event.target as Element).closest("button")) return;
+    if ((event.target as Element).closest("button")) {
+      return;
+    }
     lastSectionId = node.id;
-    if (selectionMode) toggleSelected(node.id);
-    else if (!data.locked) openPanel(node.id);
+    if (selectionMode) {
+      toggleSelected(node.id);
+    } else if (!data.locked) {
+      openPanel(node.id);
+    }
   });
   header
     .querySelector<HTMLButtonElement>("[data-action='edit']")
@@ -712,7 +798,9 @@ function renderNode(node: Node, depth: number): HTMLElement {
   children.dataset["dropSection"] = node.id;
   children.hidden = node.collapsed;
   if (!node.collapsed) {
-    for (const child of node.children) children.append(renderNode(child, depth + 1));
+    for (const child of node.children) {
+      children.append(renderNode(child, depth + 1));
+    }
     if (node.children.length === 0 && !data.locked) {
       const empty = document.createElement("button");
       empty.className = "empty-drop";
@@ -729,12 +817,16 @@ function renderNode(node: Node, depth: number): HTMLElement {
 function setSectionCollapsed(section: SectionNode, collapsed: boolean): void {
   section.collapsed = collapsed;
   for (const child of section.children) {
-    if (child.type === "section") setSectionCollapsed(child, collapsed);
+    if (child.type === "section") {
+      setSectionCollapsed(child, collapsed);
+    }
   }
 }
 
 function setAllSectionsCollapsed(collapsed: boolean): void {
-  for (const section of data.sections) setSectionCollapsed(section, collapsed);
+  for (const section of data.sections) {
+    setSectionCollapsed(section, collapsed);
+  }
   void persistAndRender();
 }
 
@@ -744,8 +836,12 @@ function renderLink(node: LinkNode): HTMLElement {
   wrapper.dataset["id"] = node.id;
   wrapper.dataset["type"] = "link";
   wrapper.style.setProperty("--grow", String(node.grow));
-  if (selectedId === node.id) wrapper.classList.add("selected");
-  if (selectedIds.has(node.id)) wrapper.classList.add("multi-selected");
+  if (selectedId === node.id) {
+    wrapper.classList.add("selected");
+  }
+  if (selectedIds.has(node.id)) {
+    wrapper.classList.add("multi-selected");
+  }
 
   const link = document.createElement("button");
   link.className = "link-tile";
@@ -770,9 +866,13 @@ function renderLink(node: LinkNode): HTMLElement {
     toggleSelected(node.id);
   });
   link.addEventListener("click", () => {
-    if (selectionMode) toggleSelected(node.id);
-    else if (data.locked) openLink(node.url, node.openMode);
-    else openPanel(node.id);
+    if (selectionMode) {
+      toggleSelected(node.id);
+    } else if (data.locked) {
+      openLink(node.url, node.openMode);
+    } else {
+      openPanel(node.id);
+    }
   });
   const actions = document.createElement("div");
   actions.className = "tile-actions";
@@ -800,11 +900,14 @@ function escapeHtml(value: string): string {
 }
 
 function createNodeIcon(node: LinkNode): globalThis.Node {
-  if (node.icon && !node.icon.startsWith("data:")) return document.createTextNode(node.icon);
+  if (node.icon && !node.icon.startsWith("data:")) {
+    return document.createTextNode(node.icon);
+  }
   const image = document.createElement("img");
   image.alt = "";
-  if (node.icon) image.src = node.icon;
-  else {
+  if (node.icon) {
+    image.src = node.icon;
+  } else {
     image.className = "favicon";
     image.src = faviconUrl(node.url);
   }
@@ -821,12 +924,17 @@ function faviconStyle(node: LinkNode): string {
 
 function toggleSelected(id: string): void {
   const node = findNode(data.sections, id);
-  if (!node) return;
+  if (!node) {
+    return;
+  }
   const ids = subtreeIds(node);
   const allSelected = ids.every((nodeId) => selectedIds.has(nodeId));
   for (const nodeId of ids) {
-    if (allSelected) selectedIds.delete(nodeId);
-    else selectedIds.add(nodeId);
+    if (allSelected) {
+      selectedIds.delete(nodeId);
+    } else {
+      selectedIds.add(nodeId);
+    }
   }
   selectionCount.textContent = String(selectedIds.size);
   deleteSelectedButton.hidden = selectedIds.size === 0;
@@ -857,7 +965,9 @@ function setSelectionMode(enabled: boolean): void {
   canvas.classList.toggle("selection-mode", enabled);
   selectButton.classList.toggle("active", enabled);
   selectButton.setAttribute("aria-pressed", String(enabled));
-  if (!enabled) selectedIds.clear();
+  if (!enabled) {
+    selectedIds.clear();
+  }
   selectionCount.textContent = String(selectedIds.size);
   deleteSelectedButton.hidden = selectedIds.size === 0;
   render(true);
@@ -866,7 +976,9 @@ function setSelectionMode(enabled: boolean): void {
       repositionAnchoredToolbar();
       return;
     }
-    if (!toolbarPosition) return;
+    if (!toolbarPosition) {
+      return;
+    }
     toolbarPosition = {
       x: toolbarCenter.x - toolbar.offsetWidth / 2,
       y: toolbarCenter.y - toolbar.offsetHeight / 2,
@@ -910,7 +1022,9 @@ function render(skipEditor = false): void {
         .querySelector<HTMLButtonElement>("[data-empty='import']")
         ?.addEventListener("click", openImportDialog);
       canvas.append(emptyState);
-      if (!skipEditor) renderEditor();
+      if (!skipEditor) {
+        renderEditor();
+      }
       finishToolbarReveal(toolbarWasHidden);
       return;
     }
@@ -963,9 +1077,13 @@ function render(skipEditor = false): void {
     canvas.append(welcome);
   } else {
     toolbar.hidden = false;
-    for (const section of data.sections) canvas.append(renderNode(section, 1));
+    for (const section of data.sections) {
+      canvas.append(renderNode(section, 1));
+    }
   }
-  if (!skipEditor) renderEditor();
+  if (!skipEditor) {
+    renderEditor();
+  }
   finishToolbarReveal(toolbarWasHidden);
 }
 
@@ -1002,9 +1120,13 @@ const GUIDE_STEPS = [
 
 function renderGuide(welcome: HTMLElement): void {
   const guide = welcome.querySelector<HTMLElement>(".guide");
-  if (!guide || guideStep < 0) return;
+  if (!guide || guideStep < 0) {
+    return;
+  }
   const step = GUIDE_STEPS[guideStep];
-  if (!step) return;
+  if (!step) {
+    return;
+  }
   guide.hidden = false;
   guide.innerHTML = `
     <div class="guide-progress">${GUIDE_STEPS.map((_, index) => `<span class="${index <= guideStep ? "active" : ""}"></span>`).join("")}</div>
@@ -1031,12 +1153,15 @@ function renderGuide(welcome: HTMLElement): void {
 }
 
 function renderGuideDiagram(kind: string): string {
-  if (kind === "sections")
+  if (kind === "sections") {
     return `<div class="demo-section outer"><span>Work</span><div class="demo-section inner"><span>Projects</span><div class="demo-tile"></div><div class="demo-tile short"></div></div></div>`;
-  if (kind === "links")
+  }
+  if (kind === "links") {
     return `<div class="demo-link"><i>G</i><span>GitHub</span></div><div class="demo-link delay"><i>D</i><span>Docs</span></div><div class="demo-link delay-two"><i>F</i><span>Figma</span></div>`;
-  if (kind === "drag")
+  }
+  if (kind === "drag") {
     return `<div class="drag-list"><div class="drag-tile tile-a"><b>⠿</b><span>Design</span></div><div class="drag-tile tile-b"><b>⠿</b><span>Build</span></div><div class="drag-tile tile-c"><b>⠿</b><span>Ship</span></div></div><div class="demo-cursor">${icon("mouse-pointer", 20)}</div>`;
+  }
   return `<div class="lock-layout"><div class="lock-grid"><span></span><span></span><span></span><span></span></div><div class="lock-badge">${icon("lock", 22)}</div></div>`;
 }
 
@@ -1046,7 +1171,9 @@ async function persistAndRender(): Promise<void> {
 }
 
 function selectedSectionId(): string | undefined {
-  if (!selectedId) return undefined;
+  if (!selectedId) {
+    return undefined;
+  }
   const selected = findNode(data.sections, selectedId);
   return selected?.type === "section" ? selected.id : undefined;
 }
@@ -1082,7 +1209,9 @@ function addLink(parentId = selectedSectionId()): void {
     }
   }
   const parent = findNode(data.sections, parentId);
-  if (parent?.type !== "section") return;
+  if (parent?.type !== "section") {
+    return;
+  }
   const link = createLink();
   parent.collapsed = false;
   lastSectionId = parent.id;
@@ -1097,12 +1226,18 @@ interface DragDestination {
 }
 
 function bindDrag(handle: HTMLElement | null, id: string): void {
-  if (!handle || data.locked) return;
+  if (!handle || data.locked) {
+    return;
+  }
   handle.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     const source = document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
     const moving = findNode(data.sections, id);
-    if (!source || !moving) return;
+    if (!source || !moving) {
+      return;
+    }
     event.preventDefault();
     const start = { x: event.clientX, y: event.clientY };
     let active = false;
@@ -1126,13 +1261,20 @@ function bindDrag(handle: HTMLElement | null, id: string): void {
       movePreview(pointer);
     };
     const move = (pointer: PointerEvent): void => {
-      if (!active && Math.hypot(pointer.clientX - start.x, pointer.clientY - start.y) < 5) return;
-      if (!active) startDrag(pointer);
+      if (!active && Math.hypot(pointer.clientX - start.x, pointer.clientY - start.y) < 5) {
+        return;
+      }
+      if (!active) {
+        startDrag(pointer);
+      }
       movePreview(pointer);
       destination = updateDragDestination(pointer, moving, source, slot);
       const edge = 56;
-      if (pointer.clientY < edge) window.scrollBy({ top: -12 });
-      else if (pointer.clientY > window.innerHeight - edge) window.scrollBy({ top: 12 });
+      if (pointer.clientY < edge) {
+        window.scrollBy({ top: -12 });
+      } else if (pointer.clientY > window.innerHeight - edge) {
+        window.scrollBy({ top: 12 });
+      }
     };
     const finish = (commit: boolean): void => {
       handle.removeEventListener("pointermove", move);
@@ -1145,15 +1287,20 @@ function bindDrag(handle: HTMLElement | null, id: string): void {
       document.body.classList.remove("sorting");
       document.querySelectorAll<HTMLElement>(".drag-nest-target").forEach((section) => {
         section.classList.remove("drag-nest-target");
-        if (section.classList.contains("collapsed"))
+        if (section.classList.contains("collapsed")) {
           section.querySelector<HTMLElement>(".section-content")!.hidden = true;
+        }
       });
-      if (commit && destination) moveNode(id, destination);
+      if (commit && destination) {
+        moveNode(id, destination);
+      }
     };
     const up = (): void => finish(active);
     const cancel = (): void => finish(false);
     const keydown = (keyEvent: KeyboardEvent): void => {
-      if (keyEvent.key === "Escape") finish(false);
+      if (keyEvent.key === "Escape") {
+        finish(false);
+      }
     };
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener("pointermove", move);
@@ -1203,12 +1350,16 @@ function updateDragDestination(
       if ((nodeDepth(data.sections, target.id) ?? MAX_DEPTH) + subtreeDepth(moving) <= MAX_DEPTH) {
         hoveredSection.classList.add("drag-nest-target");
         container = hoveredSection.querySelector<HTMLElement>(".section-content");
-        if (container) container.hidden = false;
+        if (container) {
+          container.hidden = false;
+        }
       }
     }
   }
   document.querySelectorAll(".drag-nest-target").forEach((element) => {
-    if (element !== hoveredSection) element.classList.remove("drag-nest-target");
+    if (element !== hoveredSection) {
+      element.classList.remove("drag-nest-target");
+    }
   });
   if (!container) {
     if (moving.type !== "section" || !elements.includes(canvas)) {
@@ -1262,18 +1413,28 @@ function placeDragSlot(
 
 function moveNode(id: string, destination: DragDestination): void {
   const moving = findNode(data.sections, id);
-  if (!moving) return;
+  if (!moving) {
+    return;
+  }
   const target = destination.parentId ? findNode(data.sections, destination.parentId) : undefined;
   const siblings = target?.type === "section" ? target.children : data.sections;
-  if (target?.type === "section" && containsNode(moving, target.id)) return;
-  if (!target && moving.type !== "section") return;
+  if (target?.type === "section" && containsNode(moving, target.id)) {
+    return;
+  }
+  if (!target && moving.type !== "section") {
+    return;
+  }
   const removed = removeNode(data.sections, id);
-  if (!removed) return;
+  if (!removed) {
+    return;
+  }
   const index = destination.beforeId
     ? siblings.findIndex((node) => node.id === destination.beforeId)
     : siblings.length;
   siblings.splice(index < 0 ? siblings.length : index, 0, removed);
-  if (target?.type === "section") target.collapsed = false;
+  if (target?.type === "section") {
+    target.collapsed = false;
+  }
   void persistAndRender();
 }
 
@@ -1293,8 +1454,12 @@ interface ShareContext {
 function shareContext(node: Node): ShareContext | undefined {
   const parent = findParentSection(data.sections, node.id);
   const siblings: Node[] = parent?.children ?? data.sections;
-  if (siblings.length < 2) return undefined;
-  if (!parent) return undefined;
+  if (siblings.length < 2) {
+    return undefined;
+  }
+  if (!parent) {
+    return undefined;
+  }
   return { axis: parent.direction === "horizontal" ? "Width" : "Height", siblings };
 }
 
@@ -1305,8 +1470,9 @@ function shareSummary(node: Node, siblings: Node[]): string {
 
 function renderEditor(): void {
   const node = selectedId ? findNode(data.sections, selectedId) : undefined;
-  for (const select of editor.querySelectorAll<HTMLSelectElement>("select[data-enhanced='true']"))
+  for (const select of editor.querySelectorAll<HTMLSelectElement>("select[data-enhanced='true']")) {
     select.dispatchEvent(new Event("select-close"));
+  }
   editor.replaceChildren();
   pageSettings.hidden = Boolean(node);
   panelTitle.textContent = node
@@ -1314,7 +1480,9 @@ function renderEditor(): void {
       ? "Edit section"
       : "Edit link"
     : "Page settings";
-  if (!node) return;
+  if (!node) {
+    return;
+  }
   const form = document.createElement("form");
   form.className = `node-form ${node.type}-form`;
   const commonBeforeSize = `
@@ -1351,12 +1519,17 @@ function renderEditor(): void {
     layoutInParent.append(spaceShare);
     form.querySelector(".settings-group")?.before(layoutInParent);
   }
-  if (node.type === "link")
+  if (node.type === "link") {
     form.querySelector(".icon-preview")?.replaceChildren(createNodeIcon(node));
+  }
   form.addEventListener("input", (event) => {
     const target = event.target as Element;
-    if (target.closest(".emoji-picker") || target.matches("input[name='url']")) return;
-    if (node.type === "link" && target.matches("input[name='name']")) node.autoName = false;
+    if (target.closest(".emoji-picker") || target.matches("input[name='url']")) {
+      return;
+    }
+    if (node.type === "link" && target.matches("input[name='name']")) {
+      node.autoName = false;
+    }
     updateFromForm(node, form);
     if (target.matches("select[name='direction']")) {
       renderEditor();
@@ -1364,32 +1537,38 @@ function renderEditor(): void {
     }
     if (target.matches("input[name='grow']")) {
       const latestContext = shareContext(node);
-      if (latestContext)
+      if (latestContext) {
         form
           .querySelector(".share-summary")
           ?.replaceChildren(shareSummary(node, latestContext.siblings));
+      }
     }
-    if (node.type === "link" && target.matches("input[name='faviconBackground']"))
+    if (node.type === "link" && target.matches("input[name='faviconBackground']")) {
       form
         .querySelector(".icon-preview")
         ?.classList.toggle("favicon-backed", faviconBackgroundEnabled(node));
-    if (node.type === "link")
+    }
+    if (node.type === "link") {
       form.querySelector<HTMLElement>(".icon-preview")?.setAttribute("style", faviconStyle(node));
+    }
   });
-  for (const input of form.querySelectorAll<HTMLInputElement>("input[type='range']"))
+  for (const input of form.querySelectorAll<HTMLInputElement>("input[type='range']")) {
     input.addEventListener("input", (event) => {
       const input = event.currentTarget as HTMLInputElement;
       const suffix =
         input.name === "faviconRadius" ? "%" : input.name === "faviconPadding" ? "px" : "";
       input.parentElement?.querySelector("output")?.replaceChildren(`${input.value}${suffix}`);
     });
+  }
   form
     .querySelector<HTMLButtonElement>("button[name='add-link']")
     ?.addEventListener("click", () => addLink(node.id));
   form
     .querySelector<HTMLButtonElement>("button[name='add-section']")
     ?.addEventListener("click", () => addSection(node.id));
-  if (node.type === "link") bindLinkEditor(form, node);
+  if (node.type === "link") {
+    bindLinkEditor(form, node);
+  }
   form.querySelector<HTMLButtonElement>("button[name='delete']")?.addEventListener("click", () => {
     const needsConfirmation =
       node.type === "section" || (!isPristineLink(node) && !node.unmodifiedDuplicate);
@@ -1398,8 +1577,9 @@ function renderEditor(): void {
       !window.confirm(
         `Delete “${node.name}”${node.type === "section" ? " and everything inside it" : ""}?`,
       )
-    )
+    ) {
       return;
+    }
     removeNode(data.sections, node.id);
     selectedId = undefined;
     void persistAndRender();
@@ -1424,7 +1604,9 @@ function updateFromForm(node: Node, form: HTMLFormElement): void {
   node.name = String(values.get("name") ?? node.name).trimStart();
   node.color = String(values.get("color") ?? "slate") as (typeof ACCENTS)[number];
   const growValue = values.get("grow");
-  if (growValue !== null) node.grow = Number(growValue);
+  if (growValue !== null) {
+    node.grow = Number(growValue);
+  }
   if (node.type === "section") {
     node.direction = String(values.get("direction")) as Direction;
   } else {
@@ -1468,7 +1650,9 @@ function bindLinkEditor(form: HTMLFormElement, node: LinkNode): void {
           if (inferredName) {
             node.name = inferredName;
             const nameInput = form.querySelector<HTMLInputElement>("input[name='name']");
-            if (nameInput) nameInput.value = inferredName;
+            if (nameInput) {
+              nameInput.value = inferredName;
+            }
             const tile = document.querySelector<HTMLElement>(`[data-id="${CSS.escape(node.id)}"]`);
             tile?.querySelector<HTMLElement>(".tile-name")?.replaceChildren(inferredName);
             tile?.querySelector<HTMLElement>(".link-tile")?.setAttribute("title", inferredName);
@@ -1486,20 +1670,30 @@ function bindLinkEditor(form: HTMLFormElement, node: LinkNode): void {
     }, 350);
   });
   urlInput?.addEventListener("blur", () => {
-    if (!validHttpUrl(urlInput.value)) return;
+    if (!validHttpUrl(urlInput.value)) {
+      return;
+    }
     node.url = normalizeUrl(urlInput.value);
     urlInput.value = node.url;
     void save();
   });
   const showSource = (source: "favicon" | "emoji" | "custom"): void => {
-    if (faviconPanel) faviconPanel.hidden = source !== "favicon";
-    if (emojiPicker) emojiPicker.hidden = source !== "emoji";
-    if (dropZone) dropZone.hidden = source !== "custom";
+    if (faviconPanel) {
+      faviconPanel.hidden = source !== "favicon";
+    }
+    if (emojiPicker) {
+      emojiPicker.hidden = source !== "emoji";
+    }
+    if (dropZone) {
+      dropZone.hidden = source !== "custom";
+    }
     for (const tab of form.querySelectorAll<HTMLButtonElement>(".icon-source-tabs button")) {
       const tabSource = tab.name.replace("use-", "");
       tab.setAttribute("aria-selected", String(tabSource === source));
     }
-    if (source === "emoji") void initializeEmojiPicker(form, node);
+    if (source === "emoji") {
+      void initializeEmojiPicker(form, node);
+    }
   };
   form
     .querySelector<HTMLButtonElement>("button[name='use-favicon']")
@@ -1521,10 +1715,14 @@ function bindLinkEditor(form: HTMLFormElement, node: LinkNode): void {
   form
     .querySelector<HTMLButtonElement>("button[name='use-custom']")
     ?.addEventListener("click", () => showSource("custom"));
-  if (!emojiPicker?.hidden) void initializeEmojiPicker(form, node);
+  if (!emojiPicker?.hidden) {
+    void initializeEmojiPicker(form, node);
+  }
   dropZone?.addEventListener("click", () => iconInput?.click());
   dropZone?.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
     event.preventDefault();
     iconInput?.click();
   });
@@ -1537,7 +1735,9 @@ function bindLinkEditor(form: HTMLFormElement, node: LinkNode): void {
     event.preventDefault();
     dropZone.classList.remove("drag-over");
     const file = event.dataTransfer?.files[0];
-    if (file) void setCustomIcon(node, file);
+    if (file) {
+      void setCustomIcon(node, file);
+    }
   });
   dropZone?.addEventListener("paste", (event) => {
     event.preventDefault();
@@ -1558,14 +1758,18 @@ function bindLinkEditor(form: HTMLFormElement, node: LinkNode): void {
   iconInput?.addEventListener("change", async () => {
     const file = iconInput.files?.[0];
     iconInput.value = "";
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     await setCustomIcon(node, file);
   });
   form
     .querySelector<HTMLButtonElement>("button[name='duplicate']")
     ?.addEventListener("click", () => {
       const parent = findParentSection(data.sections, node.id);
-      if (!parent) return;
+      if (!parent) {
+        return;
+      }
       const index = parent.children.findIndex((child) => child.id === node.id);
       const duplicate: LinkNode = {
         ...node,
@@ -1582,7 +1786,9 @@ function bindLinkEditor(form: HTMLFormElement, node: LinkNode): void {
 
 async function initializeEmojiPicker(form: HTMLFormElement, node: LinkNode): Promise<void> {
   const picker = form.querySelector<HTMLElement>(".emoji-picker");
-  if (!picker || picker.dataset["ready"] === "true") return;
+  if (!picker || picker.dataset["ready"] === "true") {
+    return;
+  }
   picker.dataset["ready"] = "true";
   const grid = picker.querySelector<HTMLElement>(".emoji-grid");
   const categories = picker.querySelector<HTMLElement>(".emoji-categories");
@@ -1590,7 +1796,9 @@ async function initializeEmojiPicker(form: HTMLFormElement, node: LinkNode): Pro
   const empty = picker.querySelector<HTMLElement>(".emoji-empty");
   const shelves = picker.querySelector<HTMLElement>(".emoji-shelves");
   const toneSelect = picker.querySelector<HTMLSelectElement>(".tone-select");
-  if (!grid || !categories || !search || !empty || !shelves || !toneSelect) return;
+  if (!grid || !categories || !search || !empty || !shelves || !toneSelect) {
+    return;
+  }
   try {
     emojiGroups ??= (await (
       await fetch(chrome.runtime.getURL("emoji-data.json"))
@@ -1603,7 +1811,9 @@ async function initializeEmojiPicker(form: HTMLFormElement, node: LinkNode): Pro
   const findEntry = (emoji: string): EmojiGroup["emojis"][number] | undefined => {
     for (const group of emojiGroups!) {
       const entry = group.emojis.find(([candidate]) => candidate === emoji);
-      if (entry) return entry;
+      if (entry) {
+        return entry;
+      }
     }
     return undefined;
   };
@@ -1666,8 +1876,9 @@ async function initializeEmojiPicker(form: HTMLFormElement, node: LinkNode): Pro
       button.setAttribute("aria-selected", String(index === emojiGroupIndex));
       button.addEventListener("click", () => {
         emojiGroupIndex = index;
-        for (const tab of categories.querySelectorAll("button"))
+        for (const tab of categories.querySelectorAll("button")) {
           tab.setAttribute("aria-selected", "false");
+        }
         button.setAttribute("aria-selected", "true");
         renderEmojis();
       });
@@ -1688,7 +1899,9 @@ async function initializeEmojiPicker(form: HTMLFormElement, node: LinkNode): Pro
 
 async function setCustomIcon(node: LinkNode, file: File): Promise<void> {
   try {
-    if (file.size > MAX_ICON_DATA_URL_LENGTH) throw new Error("Choose an icon under 1 MB.");
+    if (file.size > MAX_ICON_DATA_URL_LENGTH) {
+      throw new Error("Choose an icon under 1 MB.");
+    }
     node.unmodifiedDuplicate = false;
     node.icon =
       file.type === "image/svg+xml"
@@ -1702,8 +1915,9 @@ async function setCustomIcon(node: LinkNode, file: File): Promise<void> {
 
 async function setBackgroundImage(file: File): Promise<void> {
   try {
-    if (file.size > MAX_BACKGROUND_DATA_URL_LENGTH)
+    if (file.size > MAX_BACKGROUND_DATA_URL_LENGTH) {
       throw new Error("Choose a background under 8 MB.");
+    }
     data.backgroundImage =
       file.type === "image/svg+xml"
         ? sanitizeSvg(await file.text(), MAX_BACKGROUND_DATA_URL_LENGTH)
@@ -1717,16 +1931,23 @@ async function setBackgroundImage(file: File): Promise<void> {
 }
 
 function sanitizeSvg(source: string, maxDataUrlLength = MAX_ICON_DATA_URL_LENGTH): string {
-  if (source.length > 250_000) throw new Error("SVG must be smaller than 250 KB.");
+  if (source.length > 250_000) {
+    throw new Error("SVG must be smaller than 250 KB.");
+  }
   const document = new DOMParser().parseFromString(source, "image/svg+xml");
   const svg = document.documentElement;
-  if (svg.localName !== "svg" || document.querySelector("parsererror"))
+  if (svg.localName !== "svg" || document.querySelector("parsererror")) {
     throw new Error("Paste a valid SVG.");
-  for (const element of svg.querySelectorAll("script, style, foreignObject")) element.remove();
+  }
+  for (const element of svg.querySelectorAll("script, style, foreignObject")) {
+    element.remove();
+  }
   for (const element of svg.querySelectorAll("*")) {
     for (let index = element.attributes.length - 1; index >= 0; index -= 1) {
       const attribute = element.attributes[index];
-      if (!attribute) continue;
+      if (!attribute) {
+        continue;
+      }
       const name = attribute.name.toLowerCase();
       if (
         name.startsWith("on") ||
@@ -1741,14 +1962,19 @@ function sanitizeSvg(source: string, maxDataUrlLength = MAX_ICON_DATA_URL_LENGTH
     `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`,
     maxDataUrlLength,
   );
-  if (!normalized) throw new Error("SVG contains unsupported or unsafe content.");
+  if (!normalized) {
+    throw new Error("SVG contains unsupported or unsafe content.");
+  }
   return normalized;
 }
 
 async function readImage(file: File, maxDataUrlLength: number): Promise<string> {
-  if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type))
+  if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type)) {
     throw new Error("Choose a PNG, JPG, GIF, WebP, or SVG image.");
-  if (file.size > maxDataUrlLength) throw new Error("Image is too large to store.");
+  }
+  if (file.size > maxDataUrlLength) {
+    throw new Error("Image is too large to store.");
+  }
   const value = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener("load", () => resolve(String(reader.result)));
@@ -1756,7 +1982,9 @@ async function readImage(file: File, maxDataUrlLength: number): Promise<string> 
     reader.readAsDataURL(file);
   });
   const normalized = normalizeImageDataUrl(value, maxDataUrlLength);
-  if (!normalized) throw new Error("Image is invalid or too large to store.");
+  if (!normalized) {
+    throw new Error("Image is invalid or too large to store.");
+  }
   return normalized;
 }
 
@@ -1779,7 +2007,9 @@ function positionToolbarAtCenter(center: ToolbarPosition): void {
 }
 
 function animateToolbarEntrance(): void {
-  if (toolbar.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (toolbar.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
   const rect = toolbar.getBoundingClientRect();
   toolbar.style.setProperty("--toolbar-enter-y", `${window.innerHeight - rect.top}px`);
   toolbar.classList.add("entering");
@@ -1794,7 +2024,9 @@ function animateToolbarEntrance(): void {
 }
 
 function finishToolbarReveal(wasHidden: boolean): void {
-  if (toolbar.hidden) return;
+  if (toolbar.hidden) {
+    return;
+  }
   if (!wasHidden) {
     repositionAnchoredToolbar();
     return;
@@ -1813,7 +2045,9 @@ function finishToolbarReveal(wasHidden: boolean): void {
 }
 
 function persistToolbarPosition(): void {
-  if (!toolbarPosition) return;
+  if (!toolbarPosition) {
+    return;
+  }
   const rect = toolbar.getBoundingClientRect();
   const position: StoredToolbarPosition = {
     x: rect.left + rect.width / 2,
@@ -1842,7 +2076,9 @@ function setDefaultToolbarPosition(): void {
 
 function enableToolbarDrag(): void {
   toolbar.addEventListener("pointerdown", (event) => {
-    if (!(event.target as Element).closest(".toolbar-grip")) return;
+    if (!(event.target as Element).closest(".toolbar-grip")) {
+      return;
+    }
     const rect = toolbar.getBoundingClientRect();
     const offsetX = event.clientX - rect.left;
     const offsetY = event.clientY - rect.top;
@@ -1853,8 +2089,11 @@ function enableToolbarDrag(): void {
         x: moveEvent.clientX - offsetX,
         y: moveEvent.clientY - offsetY,
       };
-      if (moveEvent.shiftKey) next = snapPosition(toolbar, next);
-      else toolbarAnchor = undefined;
+      if (moveEvent.shiftKey) {
+        next = snapPosition(toolbar, next);
+      } else {
+        toolbarAnchor = undefined;
+      }
       toolbarPosition = next;
       positionFloatingElement(toolbar, toolbarPosition);
     };
@@ -1913,9 +2152,13 @@ function anchorPosition(element: HTMLElement, name: string): { x: number; y: num
 }
 
 function repositionAnchoredToolbar(): void {
-  if (!toolbarAnchor || toolbar.hidden) return;
+  if (!toolbarAnchor || toolbar.hidden) {
+    return;
+  }
   window.requestAnimationFrame(() => {
-    if (!toolbarAnchor || toolbar.hidden) return;
+    if (!toolbarAnchor || toolbar.hidden) {
+      return;
+    }
     toolbarPosition = anchorPosition(toolbar, toolbarAnchor);
     positionFloatingElement(toolbar, toolbarPosition);
   });
@@ -1936,32 +2179,48 @@ function hasImportSettings(value: Record<string, unknown>): boolean {
 }
 
 function parseImportedSections(input: unknown): SectionNode[] {
-  if (Array.isArray(input)) return parseImport(input).sections;
+  if (Array.isArray(input)) {
+    return parseImport(input).sections;
+  }
   const source = asRecord(input);
-  if (!source || !("sections" in source))
+  if (!source || !("sections" in source)) {
     throw new Error("This file does not contain a groups and links section.");
-  if (!Array.isArray(source["sections"]))
+  }
+  if (!Array.isArray(source["sections"])) {
     throw new Error("The groups and links section must be a JSON array.");
+  }
   return parseImport({ version: 1, sections: source["sections"] }).sections;
 }
 
 function importSettingsSource(input: unknown): Record<string, unknown> | undefined {
   const inputRecord = asRecord(input);
-  if (!inputRecord) return undefined;
+  if (!inputRecord) {
+    return undefined;
+  }
   const type = inputRecord["type"];
   if ("settings" in inputRecord) {
     const source = asRecord(inputRecord["settings"]);
-    if (!source) throw new Error("The app settings section must be a JSON object.");
-    if (!hasImportSettings(source)) throw new Error("The app settings section is empty.");
+    if (!source) {
+      throw new Error("The app settings section must be a JSON object.");
+    }
+    if (!hasImportSettings(source)) {
+      throw new Error("The app settings section is empty.");
+    }
     return source;
   }
-  if (type === "tessera-settings") throw new Error("The app settings section is missing.");
-  if (type === "tessera-items" || type === "tessera-export") return undefined;
+  if (type === "tessera-settings") {
+    throw new Error("The app settings section is missing.");
+  }
+  if (type === "tessera-items" || type === "tessera-export") {
+    return undefined;
+  }
   return hasImportSettings(inputRecord) ? inputRecord : undefined;
 }
 
 function identifyImportSource(input: unknown): ImportSource {
-  if (Array.isArray(input)) return "Structured Start Tab";
+  if (Array.isArray(input)) {
+    return "Structured Start Tab";
+  }
   const inputRecord = asRecord(input);
   if (!inputRecord) {
     throw new Error("The file must contain a JSON object or a Structured Start Tab array.");
@@ -1981,7 +2240,9 @@ function identifyImportSource(input: unknown): ImportSource {
 
 function parseImportedSettings(input: unknown, sections: SectionNode[]): StartPageData {
   const source = importSettingsSource(input);
-  if (!source) throw new Error("This file does not contain app settings.");
+  if (!source) {
+    throw new Error("This file does not contain app settings.");
+  }
   return parseImport({ ...source, version: 1, sections });
 }
 
@@ -2002,13 +2263,19 @@ function inspectImport(input: unknown, fileName: string): ImportCandidate {
     throw new Error("This file contains neither groups and links nor app settings.");
   }
   const candidate: ImportCandidate = { fileName: fileName || "Pasted JSON", source };
-  if (sections !== undefined) candidate.sections = sections;
-  if (settings !== undefined) candidate.settings = settings;
+  if (sections !== undefined) {
+    candidate.sections = sections;
+  }
+  if (settings !== undefined) {
+    candidate.settings = settings;
+  }
   return candidate;
 }
 
 async function readImportCandidate(file: File): Promise<ImportCandidate> {
-  if (file.size > 16 * 1024 * 1024) throw new Error("Choose a backup under 16 MiB.");
+  if (file.size > 16 * 1024 * 1024) {
+    throw new Error("Choose a backup under 16 MiB.");
+  }
   let text: string;
   try {
     text = await file.text();
@@ -2057,8 +2324,12 @@ function formatImportNodeSummary(nodes: Node[]): string {
   const groups = countImportSections(nodes);
   const links = countImportLinks(nodes);
   const parts = [];
-  if (groups > 0) parts.push(`${groups} ${groups === 1 ? "group" : "groups"}`);
-  if (links > 0) parts.push(`${links} ${links === 1 ? "link" : "links"}`);
+  if (groups > 0) {
+    parts.push(`${groups} ${groups === 1 ? "group" : "groups"}`);
+  }
+  if (links > 0) {
+    parts.push(`${links} ${links === 1 ? "link" : "links"}`);
+  }
   return parts.join(" · ") || "Empty group";
 }
 
@@ -2245,12 +2516,16 @@ function resetImportDialog(): void {
 
 function openImportDialog(): void {
   resetImportDialog();
-  if (!importDialog.open) importDialog.showModal();
+  if (!importDialog.open) {
+    importDialog.showModal();
+  }
   window.requestAnimationFrame(() => importDropZone.focus());
 }
 
 function closeImportDialog(): void {
-  if (importDialog.open) importDialog.close();
+  if (importDialog.open) {
+    importDialog.close();
+  }
   resetImportDialog();
 }
 
@@ -2265,10 +2540,14 @@ async function handleImportFile(file: File): Promise<void> {
   importError.hidden = true;
   try {
     const candidate = await readImportCandidate(file);
-    if (token !== importReadToken) return;
+    if (token !== importReadToken) {
+      return;
+    }
     showImportCandidate(candidate);
   } catch (error) {
-    if (token !== importReadToken) return;
+    if (token !== importReadToken) {
+      return;
+    }
     showImportError(file.name, error);
   }
 }
@@ -2277,17 +2556,24 @@ async function importCandidateData(
   candidate: ImportCandidate,
   selection: TransferSelection,
 ): Promise<void> {
-  if (!selection.items && !selection.settings)
+  if (!selection.items && !selection.settings) {
     throw new Error("Choose at least one type of data to import.");
-  if (selection.items && candidate.sections === undefined)
+  }
+  if (selection.items && candidate.sections === undefined) {
     throw new Error("This file does not contain groups and links.");
-  if (selection.settings && candidate.settings === undefined)
+  }
+  if (selection.settings && candidate.settings === undefined) {
     throw new Error("This file does not contain app settings.");
+  }
   const sections = selection.items ? candidate.sections! : data.sections;
   data = selection.settings ? { ...candidate.settings!, sections } : { ...data, sections };
   const imported = [];
-  if (selection.items) imported.push(`${countImportSections(sections)} groups`);
-  if (selection.settings) imported.push("app settings");
+  if (selection.items) {
+    imported.push(`${countImportSections(sections)} groups`);
+  }
+  if (selection.settings) {
+    imported.push("app settings");
+  }
   showToast(`Imported ${imported.join(" and ")}.`);
   completeOnboarding();
   selectedId = undefined;
@@ -2297,12 +2583,17 @@ async function importCandidateData(
 }
 
 function exportJson(selection: TransferSelection): void {
-  if (!selection.items && !selection.settings)
+  if (!selection.items && !selection.settings) {
     throw new Error("Select at least one thing to export.");
+  }
   const { sections, ...settings } = data;
   const payload: TesseraExportPayload = { type: "tessera-export", version: 1 };
-  if (selection.items) payload.sections = sections;
-  if (selection.settings) payload.settings = settings;
+  if (selection.items) {
+    payload.sections = sections;
+  }
+  if (selection.settings) {
+    payload.settings = settings;
+  }
   const blobUrl = URL.createObjectURL(
     new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
   );
@@ -2323,7 +2614,9 @@ function closeMoreMenu(): void {
 }
 
 function placeMoreMenu(): void {
-  if (moreMenu.hidden) return;
+  if (moreMenu.hidden) {
+    return;
+  }
   const toolbarRect = toolbar.getBoundingClientRect();
   const moreMenuButtonRect = moreMenuButton.getBoundingClientRect();
   const width = moreMenu.offsetWidth;
@@ -2360,7 +2653,9 @@ function rgb(value: string): [number, number, number] | undefined {
   canvas.width = 1;
   canvas.height = 1;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return undefined;
+  if (!context) {
+    return undefined;
+  }
   context.fillStyle = value;
   context.fillRect(0, 0, 1, 1);
   const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
@@ -2383,11 +2678,15 @@ async function faviconNeedsBackground(link: LinkNode): Promise<boolean> {
   document.body.append(probe);
   const background = rgb(getComputedStyle(probe).backgroundColor);
   probe.remove();
-  if (!background) return false;
+  if (!background) {
+    return false;
+  }
   const image = await createImageBitmap(await (await fetch(faviconUrl(link.url))).blob());
   const canvas = new OffscreenCanvas(32, 32);
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return false;
+  if (!context) {
+    return false;
+  }
   context.drawImage(image, 0, 0, 32, 32);
   image.close();
   const pixels = context.getImageData(0, 0, 32, 32).data;
@@ -2396,31 +2695,39 @@ async function faviconNeedsBackground(link: LinkNode): Promise<boolean> {
   );
   const fallbackCanvas = new OffscreenCanvas(32, 32);
   const fallbackContext = fallbackCanvas.getContext("2d", { willReadFrequently: true });
-  if (!fallbackContext) return false;
+  if (!fallbackContext) {
+    return false;
+  }
   fallbackContext.drawImage(fallbackImage, 0, 0, 32, 32);
   fallbackImage.close();
   const fallbackPixels = fallbackContext.getImageData(0, 0, 32, 32).data;
-  if (pixels.every((channel, index) => Math.abs(channel - fallbackPixels[index]!) <= 2))
+  if (pixels.every((channel, index) => Math.abs(channel - fallbackPixels[index]!) <= 2)) {
     return false;
+  }
   const backgroundLuminance = luminance(background);
   let visible = 0;
   let lowContrast = 0;
   let colourful = 0;
   for (let index = 0; index < pixels.length; index += 4) {
     const alpha = pixels[index + 3]! / 255;
-    if (alpha < 0.5) continue;
+    if (alpha < 0.5) {
+      continue;
+    }
     const iconLuminance = luminance([pixels[index]!, pixels[index + 1]!, pixels[index + 2]!]);
     const contrast =
       (Math.max(iconLuminance, backgroundLuminance) + 0.05) /
       (Math.min(iconLuminance, backgroundLuminance) + 0.05);
     visible += 1;
-    if (contrast < 3) lowContrast += 1;
+    if (contrast < 3) {
+      lowContrast += 1;
+    }
     if (
       Math.max(pixels[index]!, pixels[index + 1]!, pixels[index + 2]!) -
         Math.min(pixels[index]!, pixels[index + 1]!, pixels[index + 2]!) >
       40
-    )
+    ) {
       colourful += 1;
+    }
   }
   return visible > 0 && colourful / visible < 0.15 && lowContrast / visible >= 0.85;
 }
@@ -2445,9 +2752,12 @@ async function fixFaviconContrast(): Promise<void> {
 }
 
 async function resetExtension(): Promise<void> {
-  if (!window.confirm("Reset Tessera? This permanently deletes all groups, links, and settings."))
+  if (!window.confirm("Reset Tessera? This permanently deletes all groups, links, and settings.")) {
     return;
-  if (!(await persistence.reset())) return;
+  }
+  if (!(await persistence.reset())) {
+    return;
+  }
   data = structuredClone(DEFAULT_DATA);
   selectedId = undefined;
   lastSectionId = undefined;
@@ -2485,31 +2795,43 @@ requireElement<HTMLButtonElement>("#cancel-selection").addEventListener("click",
   setSelectionMode(false),
 );
 deleteSelectedButton.addEventListener("click", () => {
-  if (selectedIds.size === 0 || !window.confirm(`Delete ${selectedIds.size} selected items?`))
+  if (selectedIds.size === 0 || !window.confirm(`Delete ${selectedIds.size} selected items?`)) {
     return;
-  for (const id of selectedIds) removeNode(data.sections, id);
+  }
+  for (const id of selectedIds) {
+    removeNode(data.sections, id);
+  }
   setSelectionMode(false);
   void persistAndRender();
 });
 requireElement<HTMLButtonElement>("#close-panel").addEventListener("click", closePanel);
 canvas.addEventListener("click", (event) => {
-  if (!panel.classList.contains("open") || document.body.classList.contains("inspector-docked"))
+  if (!panel.classList.contains("open") || document.body.classList.contains("inspector-docked")) {
     return;
-  if (!(event.target as Element).closest(".section, .link-wrap")) closePanel();
+  }
+  if (!(event.target as Element).closest(".section, .link-wrap")) {
+    closePanel();
+  }
 });
 settingsButton.addEventListener("click", () => {
-  if (panel.classList.contains("open") && selectedId === undefined) closePanel();
-  else openPanel();
+  if (panel.classList.contains("open") && selectedId === undefined) {
+    closePanel();
+  } else {
+    openPanel();
+  }
 });
 lockButton.addEventListener("click", () => {
   const rect = toolbar.getBoundingClientRect();
   const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  if (!data.locked && selectionMode) setSelectionMode(false);
+  if (!data.locked && selectionMode) {
+    setSelectionMode(false);
+  }
   data.locked = !data.locked;
   selectedId = undefined;
   closePanel();
-  if (toolbarAnchor) repositionAnchoredToolbar();
-  else if (toolbarPosition) {
+  if (toolbarAnchor) {
+    repositionAnchoredToolbar();
+  } else if (toolbarPosition) {
     positionToolbarAtCenter(center);
     persistToolbarPosition();
   }
@@ -2532,7 +2854,9 @@ importItemsInput.addEventListener("change", updateImportReview);
 importSettingsInput.addEventListener("change", updateImportReview);
 confirmImportButton.addEventListener("click", async () => {
   const candidate = importCandidate;
-  if (!candidate) return;
+  if (!candidate) {
+    return;
+  }
   const selection = {
     items: importItemsInput.checked,
     settings: importSettingsInput.checked,
@@ -2543,8 +2867,9 @@ confirmImportButton.addEventListener("click", async () => {
     !window.confirm(
       "Import groups and links? This replaces all groups and links currently in your grid.",
     )
-  )
+  ) {
     return;
+  }
   confirmImportButton.disabled = true;
   try {
     await importCandidateData(candidate, selection);
@@ -2561,12 +2886,16 @@ requireElement<HTMLButtonElement>("#hide-toolbar").addEventListener("click", () 
 importInput.addEventListener("change", async () => {
   const file = importInput.files?.[0];
   importInput.value = "";
-  if (!file) return;
+  if (!file) {
+    return;
+  }
   await handleImportFile(file);
 });
 importDropZone.addEventListener("click", () => importInput.click());
 importDropZone.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.key !== "Enter" && event.key !== " ") {
+    return;
+  }
   event.preventDefault();
   importInput.click();
 });
@@ -2579,23 +2908,31 @@ importDropZone.addEventListener("drop", (event) => {
   event.preventDefault();
   importDropZone.classList.remove("drag-over");
   const file = event.dataTransfer?.files[0];
-  if (file) void handleImportFile(file);
+  if (file) {
+    void handleImportFile(file);
+  }
 });
 importDialog.addEventListener("paste", (event) => {
   const file = event.clipboardData?.files[0];
   const text = event.clipboardData?.getData("text/plain") ?? "";
-  if (!file && !text.trim()) return;
+  if (!file && !text.trim()) {
+    return;
+  }
   event.preventDefault();
   void handleImportFile(
     file ?? new File([text], "pasted-workspace.json", { type: "application/json" }),
   );
 });
 importDialog.addEventListener("click", (event) => {
-  if (event.target === importDialog) closeImportDialog();
+  if (event.target === importDialog) {
+    closeImportDialog();
+  }
 });
 importDialog.addEventListener("close", resetImportDialog);
 moreMenuButton.addEventListener("click", () => {
-  if (performance.now() < toolbarActivationBlockedUntil) return;
+  if (performance.now() < toolbarActivationBlockedUntil) {
+    return;
+  }
   const opening = moreMenu.hidden;
   if (!opening) {
     closeMoreMenu();
@@ -2623,17 +2960,24 @@ requireElement<HTMLButtonElement>("#reset-extension").addEventListener(
   () => void resetExtension(),
 );
 helpDialog.addEventListener("click", (event) => {
-  if (event.target === helpDialog) helpDialog.close();
+  if (event.target === helpDialog) {
+    helpDialog.close();
+  }
 });
 document.addEventListener("pointerdown", (event) => {
   const target = event.target as Element;
-  if (!moreMenu.hidden && !moreMenu.contains(target) && !moreMenuButton.contains(target))
+  if (!moreMenu.hidden && !moreMenu.contains(target) && !moreMenuButton.contains(target)) {
     closeMoreMenu();
+  }
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
+  if (event.key !== "Escape") {
+    return;
+  }
   closeMoreMenu();
-  if (selectedId !== undefined) closePanel();
+  if (selectedId !== undefined) {
+    closePanel();
+  }
 });
 themeSelect.addEventListener("change", () => {
   data.theme = themeSelect.value as Theme;
@@ -2661,7 +3005,9 @@ const closePatternPicker = (restore = true): void => {
   patternPickerList.hidden = true;
   patternPickerButton.setAttribute("aria-expanded", "false");
   patternPickerButton.parentElement?.append(patternPickerList);
-  if (restore) previewBackgroundPattern(data.backgroundPattern);
+  if (restore) {
+    previewBackgroundPattern(data.backgroundPattern);
+  }
 };
 const commitBackgroundPattern = (pattern: BackgroundPattern): void => {
   data.backgroundPattern = pattern;
@@ -2700,12 +3046,16 @@ patternPickerButton.addEventListener("click", () => {
   patternPickerList.querySelectorAll<HTMLButtonElement>("[role='option']")[patternIndex]?.focus();
 });
 patternPickerButton.addEventListener("keydown", (event) => {
-  if (!["ArrowDown", "ArrowUp"].includes(event.key) || !patternPickerList.hidden) return;
+  if (!["ArrowDown", "ArrowUp"].includes(event.key) || !patternPickerList.hidden) {
+    return;
+  }
   event.preventDefault();
   patternPickerButton.click();
 });
 patternPickerList.addEventListener("keydown", (event) => {
-  if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"].includes(event.key)) return;
+  if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"].includes(event.key)) {
+    return;
+  }
   event.preventDefault();
   if (event.key === "Escape") {
     closePatternPicker();
@@ -2716,12 +3066,15 @@ patternPickerList.addEventListener("keydown", (event) => {
     commitBackgroundPattern(previewPattern);
     return;
   }
-  if (event.key === "Home") patternIndex = 0;
-  else if (event.key === "End") patternIndex = patternOptions.length - 1;
-  else
+  if (event.key === "Home") {
+    patternIndex = 0;
+  } else if (event.key === "End") {
+    patternIndex = patternOptions.length - 1;
+  } else {
     patternIndex =
       (patternIndex + (event.key === "ArrowDown" ? 1 : -1) + patternOptions.length) %
       patternOptions.length;
+  }
   const option =
     patternPickerList.querySelectorAll<HTMLButtonElement>("[role='option']")[patternIndex];
   option?.focus();
@@ -2732,8 +3085,9 @@ document.addEventListener("pointerdown", (event) => {
     !target.closest(".pattern-picker") &&
     !patternPickerList.contains(target) &&
     !patternPickerList.hidden
-  )
+  ) {
     closePatternPicker();
+  }
 });
 for (const input of backgroundTypeInputs) {
   input.addEventListener("change", () => {
@@ -2802,7 +3156,9 @@ pagePaddingInput.addEventListener("input", () => {
 });
 backgroundDropZone.addEventListener("click", () => backgroundInput.click());
 backgroundDropZone.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.key !== "Enter" && event.key !== " ") {
+    return;
+  }
   event.preventDefault();
   backgroundInput.click();
 });
@@ -2817,7 +3173,9 @@ backgroundDropZone.addEventListener("drop", (event) => {
   event.preventDefault();
   backgroundDropZone.classList.remove("drag-over");
   const file = event.dataTransfer?.files[0];
-  if (file) void setBackgroundImage(file);
+  if (file) {
+    void setBackgroundImage(file);
+  }
 });
 backgroundDropZone.addEventListener("paste", (event) => {
   event.preventDefault();
@@ -2837,8 +3195,9 @@ backgroundDropZone.addEventListener("paste", (event) => {
   }
 });
 requireElement<HTMLButtonElement>("#clear-grid").addEventListener("click", () => {
-  if (!window.confirm("Clear the entire grid? This permanently deletes every section and link."))
+  if (!window.confirm("Clear the entire grid? This permanently deletes every section and link.")) {
     return;
+  }
   data.sections = [];
   selectedId = undefined;
   lastSectionId = undefined;
@@ -2848,22 +3207,30 @@ requireElement<HTMLButtonElement>("#clear-grid").addEventListener("click", () =>
 backgroundInput.addEventListener("change", async () => {
   const file = backgroundInput.files?.[0];
   backgroundInput.value = "";
-  if (!file) return;
+  if (!file) {
+    return;
+  }
   await setBackgroundImage(file);
 });
 window.addEventListener("resize", repositionAnchoredToolbar);
 window.addEventListener("resize", placeMoreMenu);
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (data.theme !== "system") return;
+  if (data.theme !== "system") {
+    return;
+  }
   faviconRevision += 1;
   applyAppearance();
   render();
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "local") return;
+  if (areaName !== "local") {
+    return;
+  }
   const change = changes[STORAGE_KEY];
-  if (!change) return;
+  if (!change) {
+    return;
+  }
   if (!initialized) {
     hasDeferredInitialChange = true;
     deferredInitialValue = change.newValue;
@@ -2901,9 +3268,11 @@ async function initialize(): Promise<void> {
     | undefined;
   let savedToolbarCenter: ToolbarPosition | undefined;
   if (typeof savedToolbarPosition?.x === "number" && typeof savedToolbarPosition.y === "number") {
-    if (savedToolbarPosition.reference === "center")
+    if (savedToolbarPosition.reference === "center") {
       savedToolbarCenter = { x: savedToolbarPosition.x, y: savedToolbarPosition.y };
-    else toolbarPosition = { x: savedToolbarPosition.x, y: savedToolbarPosition.y };
+    } else {
+      toolbarPosition = { x: savedToolbarPosition.x, y: savedToolbarPosition.y };
+    }
   }
   toolbarAnchor = typeof stored["toolbarAnchor"] === "string" ? stored["toolbarAnchor"] : undefined;
   emojiSkinTone = SKIN_TONES.includes(String(stored["emojiSkinTone"] ?? ""))
@@ -2926,7 +3295,9 @@ async function initialize(): Promise<void> {
     }
   }
   onboardingComplete = stored[ONBOARDING_KEY] === true;
-  if (value !== undefined) completeOnboarding();
+  if (value !== undefined) {
+    completeOnboarding();
+  }
   initialized = true;
   if (hasDeferredInitialChange) {
     const next =
@@ -2937,8 +3308,9 @@ async function initialize(): Promise<void> {
   }
   applyAppearance();
   render();
-  if (toolbarAnchor) repositionAnchoredToolbar();
-  else if (savedToolbarCenter) {
+  if (toolbarAnchor) {
+    repositionAnchoredToolbar();
+  } else if (savedToolbarCenter) {
     positionToolbarAtCenter(savedToolbarCenter);
     persistToolbarPosition();
   } else if (toolbarPosition) {

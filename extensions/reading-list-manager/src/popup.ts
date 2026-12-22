@@ -10,7 +10,9 @@ import {
 
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
-  if (!element) throw new Error(`Missing popup element: ${selector}`);
+  if (!element) {
+    throw new Error(`Missing popup element: ${selector}`);
+  }
   return element;
 }
 
@@ -61,7 +63,9 @@ importButton.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files?.[0];
   fileInput.value = "";
-  if (!file) return;
+  if (!file) {
+    return;
+  }
 
   setBusy(true);
   showStatus("Importing bookmarks...");
@@ -123,7 +127,9 @@ exportButton.addEventListener("click", async () => {
 });
 
 deleteButton.addEventListener("click", async () => {
-  if (busy) return;
+  if (busy) {
+    return;
+  }
   setBusy(true);
   let items: ReadingListItem[];
   try {

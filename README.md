@@ -50,9 +50,31 @@ To install a packaged stable or canary build, see
 
 ## Canary releases
 
+```mermaid
+flowchart TD
+  A["Push to main after merge"] --> B["Validate and build all eight extensions"]
+  B --> C["Package ZIPs and checksums"]
+  B --> D["Collect changes since the previous canary"]
+  C --> E["Create tag and immutable GitHub prerelease"]
+  D --> E
+```
+
 A push to main tests and packages every workspace. The canary prerelease contains all eight ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The tag uses the existing shared Conventional Commit baseline and a unique commit count. The shared version prefix is a channel identifier. Production versions advance independently. Keep release immutability enabled. A retry checks all GitHub asset digests and refuses conflicting tags or drafts.
 
 ## Independent production releases
+
+```mermaid
+flowchart TD
+  A["Manual Stable release on main"] --> B["Verify canary and select extensions"]
+  B --> C{"Dry run or no changes?"}
+  C -->|Yes| D["Report plan and stop"]
+  C -->|No| E["Approve each GitHub release"]
+  E --> F["Publish independent tag, ZIP and changelog"]
+  F --> G{"Store delivery selected and Unlisted confirmed?"}
+  G -->|No| H["Finish on GitHub"]
+  G -->|Yes| I["Approve store job and verify release ZIP"]
+  I --> J["Submit for Google review"]
+```
 
 See the [unlisted publication guide and eight readiness reports](store/README.md) for setup and the two optional store delivery modes. GitHub-only is the default.
 

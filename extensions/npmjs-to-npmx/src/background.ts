@@ -29,14 +29,20 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     !message ||
     typeof message !== "object" ||
     !("type" in message)
-  )
+  ) {
     return false;
+  }
   if (message.type === "health") {
     sendResponse({ ready: true });
     return false;
   }
-  if (message.type !== "save-settings" || !("settings" in message) || !isSettings(message.settings))
+  if (
+    message.type !== "save-settings" ||
+    !("settings" in message) ||
+    !isSettings(message.settings)
+  ) {
     return false;
+  }
   void queueSettings(() => saveSettings(message.settings))
     .then((settings) => sendResponse({ settings }))
     .catch((error: unknown) =>
@@ -49,7 +55,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
 chrome.webNavigation.onHistoryStateUpdated.addListener(
   async ({ frameId, tabId, url, documentId }) => {
-    if (frameId !== 0) return;
+    if (frameId !== 0) {
+      return;
+    }
 
     const destination = getRedirectUrl(url, await getSettings());
     if (destination) {
@@ -72,7 +80,9 @@ chrome.omnibox.setDefaultSuggestion({
 
 chrome.omnibox.onInputChanged.addListener((value, suggest) => {
   const query = value.trim();
-  if (!query) return suggest([]);
+  if (!query) {
+    return suggest([]);
+  }
 
   const escaped = escapeOmniboxText(query);
   suggest([

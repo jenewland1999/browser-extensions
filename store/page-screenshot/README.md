@@ -6,7 +6,7 @@
 
 Save viewport or full-page screenshots in PNG, JPEG, or WebP format.
 
-Capture the visible area or scroll through a longer page and save the result as PNG, JPEG or WebP. Choose a filename template and whether to ask where to save. Scrolling capture normally stops at 10,000 CSS pixels. Very wide, changing or protected pages may give incomplete results or fail. Check the image for private information before sharing.
+Capture the visible area or scroll through a longer page and save the result as PNG, JPEG or WebP. Choose a filename template and whether to ask where to save. Above 10,000 CSS pixels, Full page is disabled to limit scrolling and memory use. Viewport remains available. Very wide, changing or protected pages may give incomplete results or fail. Check the image for private information before sharing.
 
 ## Single purpose and permissions
 
@@ -27,7 +27,7 @@ The packaged logic contains no identified remote code. Use the [privacy notice](
 
 Use a fresh Chrome profile without personal or company data. No extension account is needed.
 
-On a long non-sensitive test page, compare Viewport with Full page. Save in two formats and check the filename, scroll restoration and fixed headers. Change tabs mid-capture and verify that a changed tab cancels the capture. Try a restricted browser page.
+On a long non-sensitive test page, compare Viewport with Full page. Save in two formats and check the filename, scroll restoration and fixed headers. Change tabs mid-capture and verify that a changed tab cancels the capture. Try a restricted browser page. Open the toolbar popup at 10,000 CSS pixels and again at 10,001. Verify that only the taller page disables Full page, explains the limit and still allows Viewport. Check that the full-page shortcut does not scroll or save a partial image there.
 
 ## Audit and decision
 

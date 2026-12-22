@@ -34,11 +34,14 @@ export async function captureListing({ extension, page, path }, socket, command,
  for(let i=0;i<3;i++) await chrome.readingList.addEntry({url:"https://example.org/"+i,title:"Example "+i,hasBeenRead:i===0});
  return true;
  })()`);
-    if (!result) throw new Error("Reading List import check failed");
+    if (!result) {
+      throw new Error("Reading List import check failed");
+    }
     await command(socket, "Page.reload", {});
     await wait(700);
-    if ((await run('document.querySelector("#count")?.textContent')) !== "3")
+    if ((await run('document.querySelector("#count")?.textContent')) !== "3") {
       throw new Error("Reading List fixture failed");
+    }
   }
   // Centre the original fixed-width popup in the listing frame. No product text or state is replaced.
   if (page === "popup.html") {

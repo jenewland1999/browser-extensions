@@ -225,7 +225,9 @@ function hasImageSignature(mime: string, binary: string): boolean {
   if (mime === "gif") {
     return (binary.startsWith("GIF87a") || binary.startsWith("GIF89a")) && binary.endsWith(";");
   }
-  if (!binary.startsWith("RIFF") || binary.slice(8, 12) !== "WEBP") return false;
+  if (!binary.startsWith("RIFF") || binary.slice(8, 12) !== "WEBP") {
+    return false;
+  }
   const declaredSize = bytes[4]! | (bytes[5]! << 8) | (bytes[6]! << 16) | ((bytes[7]! << 24) >>> 0);
   return declaredSize === binary.length - 8;
 }
@@ -233,21 +235,29 @@ function hasImageSignature(mime: string, binary: string): boolean {
 function hasUnsafeControl(value: string): boolean {
   for (const character of value) {
     const code = character.charCodeAt(0);
-    if (code < 32 && code !== 9 && code !== 10 && code !== 13) return true;
+    if (code < 32 && code !== 9 && code !== 10 && code !== 13) {
+      return true;
+    }
   }
   return false;
 }
 
 export function normalizeImageDataUrl(value: unknown, maxLength: number): string {
-  if (typeof value !== "string" || value.length > maxLength) return "";
+  if (typeof value !== "string" || value.length > maxLength) {
+    return "";
+  }
   const raster = /^data:image\/(png|jpeg|gif|webp);base64,([a-z\d+/]+={0,2})$/i.exec(value);
   if (raster) {
     const mime = raster[1]?.toLowerCase();
     const payload = raster[2];
-    if (!mime || !payload || payload.length % 4 !== 0) return "";
+    if (!mime || !payload || payload.length % 4 !== 0) {
+      return "";
+    }
     try {
       const binary = atob(payload);
-      if (!hasImageSignature(mime, binary)) return "";
+      if (!hasImageSignature(mime, binary)) {
+        return "";
+      }
       const normalized = `data:image/${mime};base64,${btoa(binary)}`;
       return normalized.length <= maxLength ? normalized : "";
     } catch {
@@ -256,7 +266,9 @@ export function normalizeImageDataUrl(value: unknown, maxLength: number): string
   }
 
   const prefix = "data:image/svg+xml;charset=utf-8,";
-  if (!value.toLowerCase().startsWith(prefix)) return "";
+  if (!value.toLowerCase().startsWith(prefix)) {
+    return "";
+  }
   try {
     const source = decodeURIComponent(value.slice(prefix.length)).trim();
     if (
@@ -267,8 +279,9 @@ export function normalizeImageDataUrl(value: unknown, maxLength: number): string
         source,
       ) ||
       /\son[a-z\d_-]+\s*=|(?:href|xlink:href)\s*=\s*["'](?!#)|url\(\s*(?!["']?#)/i.test(source)
-    )
+    ) {
       return "";
+    }
     const normalized = `${prefix}${encodeURIComponent(source)}`;
     return normalized.length <= maxLength ? normalized : "";
   } catch {
@@ -281,7 +294,9 @@ function hexColor(value: unknown): string {
 }
 
 function safeUrl(value: unknown): string {
-  if (typeof value !== "string") return "https://";
+  if (typeof value !== "string") {
+    return "https://";
+  }
   try {
     const trimmed = value.trim();
     const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
@@ -324,15 +339,21 @@ const HOST_BRANDS: Record<string, string> = {
 export function inferNameFromUrl(value: string): string | undefined {
   try {
     const hostname = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
-    if (!hostname) return undefined;
+    if (!hostname) {
+      return undefined;
+    }
     for (const [domain, brand] of Object.entries(HOST_BRANDS)) {
-      if (hostname === domain || hostname.endsWith(`.${domain}`)) return brand;
+      if (hostname === domain || hostname.endsWith(`.${domain}`)) {
+        return brand;
+      }
     }
     const parts = hostname.split(".");
     const countrySuffix =
       parts.at(-1)?.length === 2 && ["co", "com", "org", "net"].includes(parts.at(-2) ?? "");
     const label = parts.at(countrySuffix ? -3 : -2) ?? parts[0];
-    if (!label) return undefined;
+    if (!label) {
+      return undefined;
+    }
     return label
       .split("-")
       .filter(Boolean)
@@ -344,21 +365,31 @@ export function inferNameFromUrl(value: string): string | undefined {
 }
 
 export function applySkinTone(emoji: string, tone: string): string {
-  if (!tone) return emoji;
+  if (!tone) {
+    return emoji;
+  }
   const codePoints = [...emoji];
   const modifierBases = codePoints.flatMap((codePoint, index) =>
     /\p{Emoji_Modifier_Base}/u.test(codePoint) ? [index] : [],
   );
-  if (modifierBases.length !== 1) return emoji;
+  if (modifierBases.length !== 1) {
+    return emoji;
+  }
   const baseIndex = modifierBases[0];
-  if (baseIndex === undefined) return emoji;
-  if (codePoints[baseIndex + 1] === "️") codePoints.splice(baseIndex + 1, 1);
+  if (baseIndex === undefined) {
+    return emoji;
+  }
+  if (codePoints[baseIndex + 1] === "️") {
+    codePoints.splice(baseIndex + 1, 1);
+  }
   codePoints.splice(baseIndex + 1, 0, tone);
   return codePoints.join("");
 }
 
 function normalizeNode(value: unknown, depth: number): Node | undefined {
-  if (!value || typeof value !== "object" || depth > MAX_DEPTH) return undefined;
+  if (!value || typeof value !== "object" || depth > MAX_DEPTH) {
+    return undefined;
+  }
   const input = value as Partial<Node>;
   if (input.type === "link") {
     const legacyFaviconBackground = (input as { faviconBackground?: unknown }).faviconBackground;
@@ -390,7 +421,9 @@ function normalizeNode(value: unknown, depth: number): Node | undefined {
       grow: grow(input.grow),
     };
   }
-  if (input.type !== "section") return undefined;
+  if (input.type !== "section") {
+    return undefined;
+  }
   const children = Array.isArray(input.children)
     ? input.children.flatMap((child) => {
         const normalized = normalizeNode(child, depth + 1);
@@ -413,7 +446,9 @@ function normalizeNode(value: unknown, depth: number): Node | undefined {
 }
 
 function normalizeCurrent(value: unknown): StartPageData | undefined {
-  if (!value || typeof value !== "object") return undefined;
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
   const input = value as Partial<StartPageData>;
   const backgroundPattern = (value as { backgroundPattern?: unknown }).backgroundPattern;
   const backgroundImage = normalizeImageDataUrl(
@@ -429,7 +464,9 @@ function normalizeCurrent(value: unknown): StartPageData | undefined {
     "temple",
     "jigsaw",
   ]);
-  if (input.version !== 1 || !Array.isArray(input.sections)) return undefined;
+  if (input.version !== 1 || !Array.isArray(input.sections)) {
+    return undefined;
+  }
   return {
     version: 1,
     locked: input.locked === true,
@@ -469,14 +506,20 @@ function normalizeCurrent(value: unknown): StartPageData | undefined {
 }
 
 function legacyColor(value: unknown): Accent {
-  if (typeof value !== "string") return "slate";
+  if (typeof value !== "string") {
+    return "slate";
+  }
   const clean = value.replace("!", "").toLowerCase();
-  if (clean.includes("ff") && clean.includes("00")) return "rose";
+  if (clean.includes("ff") && clean.includes("00")) {
+    return "rose";
+  }
   return "slate";
 }
 
 function convertLegacyNode(value: unknown, depth: number): Node | undefined {
-  if (!value || typeof value !== "object" || depth > MAX_DEPTH) return undefined;
+  if (!value || typeof value !== "object" || depth > MAX_DEPTH) {
+    return undefined;
+  }
   const input = value as LegacyNode;
   if (input.type === "link") {
     return {
@@ -496,7 +539,9 @@ function convertLegacyNode(value: unknown, depth: number): Node | undefined {
       grow: grow(input.grow),
     };
   }
-  if (input.type !== "sst-panel" && input.type !== "section") return undefined;
+  if (input.type !== "sst-panel" && input.type !== "section") {
+    return undefined;
+  }
   const children = Array.isArray(input.content)
     ? input.content.flatMap((child) => {
         const converted = convertLegacyNode(child, depth + 1);
@@ -517,23 +562,35 @@ function convertLegacyNode(value: unknown, depth: number): Node | undefined {
 
 export function parseImport(value: unknown): StartPageData {
   const current = normalizeCurrent(value);
-  if (current) return current;
-  if (!Array.isArray(value)) throw new Error("Unsupported JSON format.");
+  if (current) {
+    return current;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error("Unsupported JSON format.");
+  }
   const sections = value.flatMap((item) => {
     const converted = convertLegacyNode(item, 1);
-    if (converted?.type !== "section" || (item as LegacyNode).id === "trash") return [];
+    if (converted?.type !== "section" || (item as LegacyNode).id === "trash") {
+      return [];
+    }
     return [converted];
   });
-  if (sections.length === 0) throw new Error("No sections found in JSON.");
+  if (sections.length === 0) {
+    throw new Error("No sections found in JSON.");
+  }
   return { ...DEFAULT_DATA, sections };
 }
 
 export function findNode(nodes: Node[], id: string): Node | undefined {
   for (const node of nodes) {
-    if (node.id === id) return node;
+    if (node.id === id) {
+      return node;
+    }
     if (node.type === "section") {
       const found = findNode(node.children, id);
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
   }
   return undefined;
@@ -541,11 +598,17 @@ export function findNode(nodes: Node[], id: string): Node | undefined {
 
 export function findParentSection(nodes: SectionNode[], id: string): SectionNode | undefined {
   for (const section of nodes) {
-    if (section.children.some((child) => child.id === id)) return section;
+    if (section.children.some((child) => child.id === id)) {
+      return section;
+    }
     for (const child of section.children) {
-      if (child.type !== "section") continue;
+      if (child.type !== "section") {
+        continue;
+      }
       const found = findParentSection([child], id);
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
   }
   return undefined;
@@ -553,27 +616,37 @@ export function findParentSection(nodes: SectionNode[], id: string): SectionNode
 
 export function nodeDepth(nodes: Node[], id: string, depth = 1): number | undefined {
   for (const node of nodes) {
-    if (node.id === id) return depth;
+    if (node.id === id) {
+      return depth;
+    }
     if (node.type === "section") {
       const found = nodeDepth(node.children, id, depth + 1);
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
   }
   return undefined;
 }
 
 export function subtreeDepth(node: Node): number {
-  if (node.type === "link" || node.children.length === 0) return 1;
+  if (node.type === "link" || node.children.length === 0) {
+    return 1;
+  }
   return 1 + Math.max(...node.children.map(subtreeDepth));
 }
 
 export function removeNode(nodes: Node[], id: string): Node | undefined {
   const index = nodes.findIndex((node) => node.id === id);
-  if (index >= 0) return nodes.splice(index, 1)[0];
+  if (index >= 0) {
+    return nodes.splice(index, 1)[0];
+  }
   for (const node of nodes) {
     if (node.type === "section") {
       const removed = removeNode(node.children, id);
-      if (removed) return removed;
+      if (removed) {
+        return removed;
+      }
     }
   }
   return undefined;

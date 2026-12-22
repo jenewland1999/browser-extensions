@@ -29,7 +29,7 @@ const pending = {
   },
 };
 test("only request staged review after async upload succeeds", async () => {
-  const calls = [];
+  const calls: { url: string; body: unknown }[] = [];
   const replies = [
     { access_token: "token" },
     live,
@@ -43,12 +43,14 @@ test("only request staged review after async upload succeeds", async () => {
     env,
     bytes,
     async (url, init) => {
-      calls.push({ url, ...init });
+      calls.push({ url, body: init?.body });
       return replies.shift();
     },
     async () => {},
   );
   assert.equal(replies.length, 0);
+  assert.ok(calls[2]);
+  assert.ok(typeof calls[5]?.body === "string");
   assert.equal(
     calls[2].url,
     `https://chromewebstore.googleapis.com/upload/v2/publishers/publisher/items/${env.ITEM_ID}:upload`,
@@ -93,7 +95,9 @@ test("fail closed on identity, digest, upload, revision and status errors", asyn
         env,
         bytes,
         async (url) => {
-          if (url.endsWith(":publish")) published = true;
+          if (url.endsWith(":publish")) {
+            published = true;
+          }
           return responses.shift();
         },
         async () => {},
@@ -112,12 +116,13 @@ test("explicit publish-after-review still requests Google review", async () => {
     { state: "PENDING_REVIEW" },
     pending,
   ];
-  const calls = [];
+  const calls: { url: string; body: unknown }[] = [];
   await submit({ ...env, DELIVERY: "publish-after-review" }, bytes, async (url, init) => {
-    calls.push({ url, init });
+    calls.push({ url, body: init?.body });
     return replies.shift();
   });
-  assert.deepEqual(JSON.parse(calls[4].init.body), {
+  assert.ok(typeof calls[4]?.body === "string");
+  assert.deepEqual(JSON.parse(calls[4].body), {
     publishType: "DEFAULT_PUBLISH",
     skipReview: false,
   });
