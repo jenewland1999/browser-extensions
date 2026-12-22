@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { archives } from "./archive-spec.js";
-import { writeArchive } from "./normalize-archives.js";
+import { archives } from "./archive-spec.ts";
+import { writeArchive } from "./normalize-archives.ts";
 
 const spec = archives.find(({ extension }) => extension === basename(process.cwd()));
 if (!spec || process.cwd() !== resolve(import.meta.dirname, "../extensions", spec.extension)) {

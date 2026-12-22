@@ -5,7 +5,7 @@
   "description": "Copy all tab URLs in the current window to the clipboard, one per line.",
   "type": "module",
   "scripts": {
-    "build": "node ../../scripts/build-extension.js",
+    "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src test",
     "test": "pnpm run build && pnpm run test:unit",
     "test:unit": "node --test",

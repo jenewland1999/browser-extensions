@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import { unzipSync } from "fflate";
 
-import { archives } from "../scripts/archive-spec.js";
+import { archives } from "../scripts/archive-spec.ts";
 
 for (const { extension, archive, files } of archives) {
   test(`${archive} contains exactly the distributable files`, () => {
@@ -15,6 +15,7 @@ for (const { extension, archive, files } of archives) {
 
     assert.deepEqual(Object.keys(contents), files);
     for (const file of files) {
+      assert.ok(contents[file]);
       assert.deepEqual(Buffer.from(contents[file]), readFileSync(resolve(outputDirectory, file)));
     }
   });

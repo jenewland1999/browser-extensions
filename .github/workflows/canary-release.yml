@@ -50,7 +50,7 @@ jobs:
 
       - name: Calculate canary version
         id: version
-        run: node scripts/release-version.js canary --ref "$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+        run: node scripts/release-version.ts canary --ref "$RELEASE_SHA" >> "$GITHUB_OUTPUT"
         env:
           RELEASE_SHA: ${{ github.sha }}
 
@@ -69,9 +69,9 @@ jobs:
 
       - name: Publish GitHub prerelease
         run: |
-          node scripts/canary-notes.js
+          node scripts/canary-notes.ts
           if [[ "$EXISTING_TAG" == "true" ]]; then
-            node scripts/verify-release.mjs
+            node scripts/verify-release.ts
             echo "Verified $RELEASE_TAG and all assets. No changes made." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           elif [[ "$EXISTING_TAG" != "false" ]]; then

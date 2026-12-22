@@ -9,33 +9,47 @@ const canaryTagPattern = new RegExp(
 const conventionalSubjectPattern = /^([a-z][a-z0-9-]*)(?:\([^\r\n()]+\))?(!)?:/;
 const maximumChromeVersionPart = 65_535;
 
-function parseNumericParts(match, count) {
+interface Version {
+  major: number;
+  minor: number;
+  patch: number;
+}
+function parseNumericParts(match: RegExpExecArray, count: number) {
   const parts = match.slice(1, count + 1).map(Number);
 
   if (parts.some((part) => !Number.isSafeInteger(part))) {
     throw new Error("Version components must be safe integers.");
   }
 
-  return parts;
+  const [major, minor, patch, ordinal] = parts;
+  if (
+    major === undefined ||
+    minor === undefined ||
+    patch === undefined ||
+    (count === 4 && ordinal === undefined)
+  ) {
+    throw Error("Missing version component");
+  }
+  return { major, minor, patch, ordinal: ordinal ?? 0 };
 }
 
-export function parseStableTag(tag) {
+export function parseStableTag(tag: string) {
   const match = stableTagPattern.exec(tag);
   if (!match) {
     throw new Error(`Invalid stable tag: ${tag}`);
   }
 
-  const [major, minor, patch] = parseNumericParts(match, 3);
+  const { major, minor, patch } = parseNumericParts(match, 3);
   return { tag, version: `${major}.${minor}.${patch}`, major, minor, patch };
 }
 
-export function parseCanaryTag(tag) {
+export function parseCanaryTag(tag: string) {
   const match = canaryTagPattern.exec(tag);
   if (!match) {
     throw new Error(`Invalid canary tag: ${tag}`);
   }
 
-  const [major, minor, patch, ordinal] = parseNumericParts(match, 4);
+  const { major, minor, patch, ordinal } = parseNumericParts(match, 4);
   if (ordinal < 1) {
     throw new Error("Canary number must be greater than zero.");
   }
@@ -52,8 +66,8 @@ export function parseCanaryTag(tag) {
   };
 }
 
-export function compareVersions(left, right) {
-  for (const key of ["major", "minor", "patch"]) {
+export function compareVersions(left: Version, right: Version) {
+  for (const key of ["major", "minor", "patch"] as const) {
     if (left[key] !== right[key]) {
       return left[key] - right[key];
     }
@@ -61,7 +75,7 @@ export function compareVersions(left, right) {
   return 0;
 }
 
-export function recommendedBump(commits) {
+export function recommendedBump(commits: { subject: string; body?: string }[]) {
   let bump = "patch";
 
   for (const { subject, body = "" } of commits) {
@@ -79,7 +93,7 @@ export function recommendedBump(commits) {
   return bump;
 }
 
-export function incrementVersion(version, bump) {
+export function incrementVersion(version: Version, bump: string) {
   if (bump === "major") {
     return { major: version.major + 1, minor: 0, patch: 0 };
   }
@@ -92,7 +106,7 @@ export function incrementVersion(version, bump) {
   throw new Error(`Unsupported version bump: ${bump}`);
 }
 
-export function chromeCanaryVersion(stableVersion, ordinal) {
+export function chromeCanaryVersion(stableVersion: Version, ordinal: number) {
   const parts = [stableVersion.major, stableVersion.minor, stableVersion.patch, ordinal];
   if (parts.some((part) => part < 0 || part > maximumChromeVersionPart)) {
     throw new Error(`Chrome version components must be between 0 and ${maximumChromeVersionPart}.`);
@@ -103,15 +117,14 @@ export function chromeCanaryVersion(stableVersion, ordinal) {
   return parts.join(".");
 }
 
-function git(args, options = {}) {
+function git(args: string[]) {
   return execFileSync("git", args, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
-    ...options,
   }).trim();
 }
 
-function tagExists(tag) {
+function tagExists(tag: string) {
   const result = spawnSync("git", ["show-ref", "--verify", "--quiet", `refs/tags/${tag}`]);
   if (result.status === 0) {
     return true;
@@ -122,7 +135,7 @@ function tagExists(tag) {
   throw new Error(`Unable to inspect tag ${tag}.`);
 }
 
-function stableTagsMergedInto(ref) {
+function stableTagsMergedInto(ref: string) {
   const output = git(["tag", "--merged", ref]);
   if (!output) {
     return [];
@@ -135,7 +148,7 @@ function stableTagsMergedInto(ref) {
     .sort(compareVersions);
 }
 
-function commitsBetween(fromTag, toRef) {
+function commitsBetween(fromTag: string, toRef: string) {
   const output = git(["log", "--format=%s%x1f%b%x1e", `${fromTag}..${toRef}`]);
   if (!output) {
     return [];
@@ -146,12 +159,12 @@ function commitsBetween(fromTag, toRef) {
     .map((record) => record.trim())
     .filter(Boolean)
     .map((record) => {
-      const [subject, body = ""] = record.split("\x1f");
+      const [subject = "", body = ""] = record.split("\x1f");
       return { subject: subject.trim(), body: body.trim() };
     });
 }
 
-function existingTag(tag, sha) {
+function existingTag(tag: string, sha: string) {
   if (!tagExists(tag)) {
     return false;
   }
@@ -161,12 +174,13 @@ function existingTag(tag, sha) {
   return true;
 }
 
-function calculateCanary(ref) {
+function calculateCanary(ref: string) {
   const sha = git(["rev-parse", `${ref}^{commit}`]);
   const tags = stableTagsMergedInto(sha);
   // A retry after promotion must use the original baseline.
+  const latest = tags.at(-1);
   const promoted =
-    tags.length > 0 && git(["rev-parse", `refs/tags/${tags.at(-1).tag}^{commit}`]) === sha;
+    latest !== undefined && git(["rev-parse", `refs/tags/${latest.tag}^{commit}`]) === sha;
   const previous = tags.at(promoted ? -2 : -1);
   if (!previous) {
     throw new Error("No previous stable tag is reachable from the release commit.");
@@ -214,9 +228,9 @@ function calculateCanary(ref) {
   };
 }
 
-function parseArguments(arguments_) {
+function parseArguments(arguments_: string[]) {
   const [command, ...rest] = arguments_;
-  const options = {};
+  const options: Record<string, string> = {};
 
   for (let index = 0; index < rest.length; index += 2) {
     const name = rest[index];
@@ -230,7 +244,7 @@ function parseArguments(arguments_) {
   return { command, options };
 }
 
-function printOutputs(outputs) {
+function printOutputs(outputs: Record<string, string | boolean>) {
   for (const [name, value] of Object.entries(outputs)) {
     console.log(`${name}=${value}`);
   }
@@ -240,12 +254,12 @@ function main() {
   const { command, options } = parseArguments(process.argv.slice(2));
 
   if (command === "canary") {
-    const outputs = calculateCanary(options.ref ?? "HEAD");
+    const outputs = calculateCanary(options["ref"] ?? "HEAD");
     printOutputs(outputs);
     return;
   }
 
-  throw new Error("Usage: release-version.js canary [--ref <ref>]");
+  throw new Error("Usage: release-version.ts canary [--ref <ref>]");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

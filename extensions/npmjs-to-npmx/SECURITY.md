@@ -36,5 +36,5 @@ shasum -a 256 extensions/npmjs-to-npmx/dist/npmjs-to-npmx.zip
 ```
 
 Archive must match runtime file allowlist in
-`scripts/archive-spec.js`. Any extra file is a release
+`scripts/archive-spec.ts`. Any extra file is a release
 blocker until explained and reviewed.

@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { zipSync, unzipSync, strFromU8, strToU8 } from "fflate";
-import { archives } from "./archive-spec.js";
-import { parseStableTag, parseCanaryTag, compareVersions } from "./release-version.js";
+import { archives } from "./archive-spec.ts";
+import { parseStableTag, parseCanaryTag, compareVersions } from "./release-version.ts";
 
 export const eligible = [
   "copy-tab-urls",
@@ -14,26 +14,36 @@ export const eligible = [
   "export-saved-groups",
   "tessera",
 ];
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
-export function selection(mode, input = "") {
-  if (!["changed", "selected", "all"].includes(mode)) {
+const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const digest = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
+export function selection(mode: unknown, inputs: Record<string, unknown> = {}) {
+  const selected = eligible.filter((slug) => inputs[slug] === true);
+  if (mode === "selected") {
+    if (!selected.length) {
+      throw Error("Tick at least one extension in selected mode");
+    }
+    return selected;
+  }
+  if (mode !== "changed" && mode !== "all") {
     throw Error("Unknown release mode");
   }
-  if (mode !== "selected") {
-    if (input.trim()) {
-      throw Error("Use selected mode to specify extensions");
-    }
-    return eligible;
+  if (selected.length) {
+    throw Error("Use selected mode with extension checkboxes");
   }
-  const slugs = input.split(",").map((s) => s.trim());
-  if (slugs.some((s) => !eligible.includes(s)) || new Set(slugs).size !== slugs.length) {
-    throw Error("Invalid or duplicate extension");
-  }
-  return slugs;
+  return eligible;
 }
 
-export function changelog(markdown) {
+export function candidateTag(tags: string[]) {
+  const candidates = tags.filter((tag) => /^v.+-canary\./.test(tag));
+  const [tag] = candidates;
+  if (!tag || candidates.length !== 1) {
+    throw Error("Expected one canary on this commit. Check the canary run before retrying.");
+  }
+  parseCanaryTag(tag);
+  return tag;
+}
+
+export function changelog(markdown: string) {
   const sections = markdown.split(/^## /m).slice(1);
   if (!sections.length) {
     throw Error("Missing release heading");
@@ -50,13 +60,31 @@ export function changelog(markdown) {
     }
     return parsed;
   });
-  if (versions.some((v, i) => i && compareVersions(v, versions[i - 1]) >= 0)) {
+  const newest = versions[0];
+  if (
+    !newest ||
+    versions.some((v, i) => {
+      const prior = versions[i - 1];
+      return prior && compareVersions(v, prior) >= 0;
+    })
+  ) {
     throw Error("Expected descending release history");
   }
-  return versions[0].version;
+  return newest.version;
 }
 
-export function packageZip(input, slug, version, previous = false) {
+function readManifest(files: Record<string, Uint8Array>): Record<string, unknown> {
+  const bytes = files["manifest.json"];
+  if (!bytes) {
+    throw Error("Missing manifest");
+  }
+  const manifest: unknown = JSON.parse(strFromU8(bytes));
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    throw Error("Invalid manifest");
+  }
+  return manifest as Record<string, unknown>;
+}
+export function packageZip(input: Uint8Array, slug: string, version: string, previous = false) {
   const files = unzipSync(input);
   const spec = archives.find((item) => item.extension === slug);
   if (
@@ -66,24 +94,29 @@ export function packageZip(input, slug, version, previous = false) {
   ) {
     throw Error("Candidate files differ from reviewed allowlist for " + slug);
   }
-  const manifest = JSON.parse(strFromU8(files["manifest.json"]));
-  if (manifest.manifest_version !== 3 || manifest.key || manifest.update_url) {
+  const manifest = readManifest(files);
+  if (manifest["manifest_version"] !== 3 || manifest["key"] || manifest["update_url"]) {
     throw Error("Invalid store manifest");
   }
-  delete manifest.version_name;
-  manifest.version = version;
+  delete manifest["version_name"];
+  manifest["version"] = version;
   files["manifest.json"] = strToU8(JSON.stringify(manifest, null, 2) + "\n");
   return zipSync(
-    Object.fromEntries(
-      Object.keys(files)
-        .sort()
-        .map((f) => [f, files[f]]),
-    ),
+    Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
     { level: 9, mtime: new Date(1980, 0, 1) },
   );
 }
 
-export function planItem({ slug, sha, markdown, bytes, previous, mode }) {
+type PriorRelease = { tag?: string; sha: string; bytes: Uint8Array; version: string };
+interface PlanInput {
+  slug: string;
+  sha: string;
+  markdown: string;
+  bytes: Uint8Array;
+  previous?: PriorRelease | undefined;
+  mode: string;
+}
+export function planItem({ slug, sha, markdown, bytes, previous, mode }: PlanInput) {
   const version = changelog(markdown);
   const tag = slug + "@" + version;
   const zip = packageZip(bytes, slug, version);
@@ -108,21 +141,29 @@ export function planItem({ slug, sha, markdown, bytes, previous, mode }) {
   return { slug, tag, sha, version, file: slug + "-" + version + ".zip", hash, zip };
 }
 
-function release(tag, prerelease) {
+interface Release {
+  tag_name: string;
+  draft: boolean;
+  prerelease: boolean;
+  immutable: boolean;
+  assets: { name: string; state: string; digest: string }[];
+}
+function release(tag: string, prerelease: boolean): Release {
   const data = JSON.parse(
     execFileSync("gh", ["api", "repos/{owner}/{repo}/releases/tags/" + tag], { encoding: "utf8" }),
   );
   if (
     data.tag_name !== tag ||
+    !Array.isArray(data.assets) ||
     data.draft !== false ||
     data.prerelease !== prerelease ||
-    !data.immutable
+    data.immutable !== true
   ) {
     throw Error("Expected immutable published release " + tag);
   }
   return data;
 }
-function download(data, file) {
+function download(data: Release, file: string) {
   const asset = data.assets.find((a) => a.name === file);
   if (!asset || asset.state !== "uploaded") {
     throw Error("Missing " + file);
@@ -138,7 +179,7 @@ function download(data, file) {
   return bytes;
 }
 
-export function writeItem(item, markdown) {
+export function writeItem(item: NonNullable<ReturnType<typeof planItem>>, markdown: string) {
   const { slug, file, zip, hash, ...metadata } = item;
   const dir = "release-assets/" + slug;
   mkdirSync(dir, { recursive: true });
@@ -149,9 +190,27 @@ export function writeItem(item, markdown) {
   return { ...metadata, slug, file, hash, sums: digest(sums) };
 }
 
-export function promote({ CANARY, MODE, SLUGS, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY }) {
+export function promote({
+  GITHUB_SHA,
+  RELEASE_INPUTS,
+  GITHUB_OUTPUT,
+  GITHUB_STEP_SUMMARY,
+}: NodeJS.ProcessEnv) {
+  if (!GITHUB_SHA || !RELEASE_INPUTS || !GITHUB_OUTPUT || !GITHUB_STEP_SUMMARY) {
+    throw Error("Missing workflow context");
+  }
+  const inputs: Record<string, unknown> = JSON.parse(RELEASE_INPUTS);
+  const mode = inputs["selection"];
+  if (typeof mode !== "string") {
+    throw Error("Missing release selection");
+  }
+  const slugs = selection(mode, inputs);
+  const CANARY = candidateTag(git("tag", "--points-at", "HEAD").split("\n"));
   const candidate = parseCanaryTag(CANARY);
   const sha = git("rev-parse", "refs/tags/" + CANARY + "^{commit}");
+  if (sha !== GITHUB_SHA) {
+    throw Error("Canary does not match workflow commit");
+  }
   git("merge-base", "--is-ancestor", sha, "origin/main");
   if (Number(git("rev-list", "--count", sha)) !== candidate.ordinal) {
     throw Error("Unexpected canary ordinal");
@@ -164,11 +223,11 @@ export function promote({ CANARY, MODE, SLUGS, GITHUB_OUTPUT, GITHUB_STEP_SUMMAR
     "| Extension | Release | ZIP SHA-256 |",
     "| --- | --- | --- |",
   ];
-  for (const slug of selection(MODE, SLUGS)) {
+  for (const slug of slugs) {
     const markdown = git("show", sha + ":extensions/" + slug + "/CHANGELOG.md") + "\n";
     const bytes = download(source, slug + "-" + CANARY + ".zip");
-    const manifest = JSON.parse(strFromU8(unzipSync(bytes)["manifest.json"]));
-    if (manifest.version_name !== candidate.versionName) {
+    const manifest = readManifest(unzipSync(bytes));
+    if (manifest["version_name"] !== candidate.versionName) {
       throw Error("Incorrect canary version");
     }
     const tag = git("tag", "--list", slug + "@*", "--sort=-version:refname").split("\n")[0];
@@ -184,7 +243,7 @@ export function promote({ CANARY, MODE, SLUGS, GITHUB_OUTPUT, GITHUB_STEP_SUMMAR
         bytes: download(release(tag, false), slug + "-" + version + ".zip"),
       };
     }
-    const item = planItem({ slug, sha, markdown, bytes, previous, mode: MODE });
+    const item = planItem({ slug, sha, markdown, bytes, previous, mode });
     if (item) {
       matrix.push(writeItem(item, markdown));
     }
@@ -198,7 +257,11 @@ if (import.meta.main) {
     for (const slug of eligible) {
       const markdown = readFileSync("extensions/" + slug + "/CHANGELOG.md", "utf8");
       const bytes = readFileSync("extensions/" + slug + "/dist/" + slug + ".zip");
-      writeItem(planItem({ slug, sha: "preview", markdown, bytes }), markdown);
+      const item = planItem({ slug, sha: "preview", markdown, bytes, mode: "all" });
+      if (!item) {
+        throw Error("Missing preview");
+      }
+      writeItem(item, markdown);
     }
   } else {
     promote(process.env);

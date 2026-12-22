@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-import { archives } from "./archive-spec.js";
+import { archives } from "./archive-spec.ts";
 
 const executableCandidates = [
   process.env.CHROME_PATH,

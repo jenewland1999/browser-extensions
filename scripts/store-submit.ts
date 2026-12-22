@@ -2,7 +2,33 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
-async function request(url, init) {
+import { archives } from "./archive-spec.ts";
+
+type Send = (url: string, init: RequestInit) => Promise<unknown>;
+type ResponseFields = Record<string, unknown>;
+
+function fields(value: unknown): ResponseFields {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw Error("Unexpected store response");
+  }
+  return value as ResponseFields;
+}
+
+function versions(revision: ResponseFields): string[] {
+  const channels = revision["distributionChannels"];
+  if (!Array.isArray(channels) || !channels.length) {
+    throw Error("Missing store distribution channels");
+  }
+  return channels.map((channel) => {
+    const version = fields(channel)["crxVersion"];
+    if (typeof version !== "string" || !/^\d+(?:\.\d+){0,3}$/.test(version)) {
+      throw Error("Invalid store version");
+    }
+    return version;
+  });
+}
+
+async function request(url: string, init: RequestInit): Promise<unknown> {
   const response = await fetch(url, {
     ...init,
     redirect: "error",
@@ -17,7 +43,13 @@ async function request(url, init) {
 }
 
 // No dependency installation or extension code in the credential-bearing step.
-export async function submit(env, bytes, send = request, pause = (ms) => wait(ms)) {
+export async function submit(
+  env: NodeJS.ProcessEnv,
+  bytes: Uint8Array<ArrayBuffer>,
+  transport: Send = request,
+  pause = (ms: number) => wait(ms),
+) {
+  const send = async (url: string, init: RequestInit) => fields(await transport(url, init));
   const {
     PUBLISHER_ID,
     ITEM_ID,
@@ -35,8 +67,11 @@ export async function submit(env, bytes, send = request, pause = (ms) => wait(ms
     !/^[a-p]{32}$/.test(ITEM_ID ?? "") ||
     !SLUG ||
     SLUG !== ITEM_SLUG ||
-    SLUG === "servicenow-advanced-service-view" ||
+    !archives.some((item) => item.extension === SLUG) ||
     UNLISTED !== "true" ||
+    !VERSION ||
+    !/^\d+\.\d+\.\d+$/.test(VERSION) ||
+    !DELIVERY ||
     !["staged-review", "publish-after-review"].includes(DELIVERY) ||
     !/^[a-zA-Z0-9_-]+$/.test(PUBLISHER_ID ?? "") ||
     !CLIENT_ID ||
@@ -57,28 +92,23 @@ export async function submit(env, bytes, send = request, pause = (ms) => wait(ms
       refresh_token: REFRESH_TOKEN,
     }),
   });
-  if (!token.access_token) {
+  if (typeof token["access_token"] !== "string" || !token["access_token"]) {
     throw new Error("OAuth refresh failed");
   }
   const origin = "https://chromewebstore.googleapis.com";
   const item = `/v2/publishers/${PUBLISHER_ID}/items/${ITEM_ID}`;
-  const headers = { Authorization: `Bearer ${token.access_token}` };
+  const headers = { Authorization: `Bearer ${token["access_token"]}` };
   const status = () => send(origin + item + ":fetchStatus", { headers });
   const before = await status();
   if (
-    before.publishedItemRevisionStatus?.state !== "PUBLISHED" ||
-    before.submittedItemRevisionStatus ||
-    before.lastAsyncUploadState === "IN_PROGRESS"
+    fields(before["publishedItemRevisionStatus"])["state"] !== "PUBLISHED" ||
+    before["submittedItemRevisionStatus"] ||
+    before["lastAsyncUploadState"] === "IN_PROGRESS"
   ) {
     throw new Error("Require an existing publication with no pending revision or upload");
   }
-  const channels = before.publishedItemRevisionStatus.distributionChannels;
-  if (
-    !channels?.length ||
-    channels.some(
-      (c) => !c.crxVersion || c.crxVersion.localeCompare(VERSION, "en", { numeric: true }) >= 0,
-    )
-  ) {
+  const channels = versions(fields(before["publishedItemRevisionStatus"]));
+  if (channels.some((c) => c.localeCompare(VERSION, "en", { numeric: true }) >= 0)) {
     throw Error("Expected a newer version. Inspect the dashboard before retrying.");
   }
   const upload = await send(origin + "/upload" + item + ":upload", {
@@ -86,21 +116,21 @@ export async function submit(env, bytes, send = request, pause = (ms) => wait(ms
     headers: { ...headers, "Content-Type": "application/zip" },
     body: bytes,
   });
-  if (upload.uploadState === "SUCCEEDED" && upload.crxVersion !== VERSION) {
+  if (upload["uploadState"] === "SUCCEEDED" && upload["crxVersion"] !== VERSION) {
     throw new Error("Unexpected uploaded version");
   }
-  let state = upload.uploadState;
+  let state = upload["uploadState"];
   for (let i = 0; state === "IN_PROGRESS" && i < 30; i++) {
     await pause(5000);
-    state = (await status()).lastAsyncUploadState;
+    state = (await status())["lastAsyncUploadState"];
   }
   if (state !== "SUCCEEDED") {
     throw new Error("Upload incomplete. Inspect the dashboard.");
   }
   const ready = await status();
   if (
-    ready.submittedItemRevisionStatus ||
-    ready.publishedItemRevisionStatus?.state !== "PUBLISHED"
+    ready["submittedItemRevisionStatus"] ||
+    fields(ready["publishedItemRevisionStatus"])["state"] !== "PUBLISHED"
   ) {
     throw new Error("Concurrent submission detected");
   }
@@ -113,19 +143,26 @@ export async function submit(env, bytes, send = request, pause = (ms) => wait(ms
     }),
   });
   const after = await status();
-  const revision = after.submittedItemRevisionStatus ?? after.publishedItemRevisionStatus;
+  const revision = fields(
+    after["submittedItemRevisionStatus"] ?? after["publishedItemRevisionStatus"],
+  );
   if (
-    !revision?.distributionChannels?.some((channel) => channel.crxVersion === VERSION) ||
+    typeof revision["state"] !== "string" ||
+    !versions(revision).includes(VERSION) ||
     !["PENDING_REVIEW", DELIVERY === "staged-review" ? "STAGED" : "PUBLISHED"].includes(
-      revision.state,
+      revision["state"],
     )
   ) {
     throw new Error(
       "Submission sent but unconfirmed. Inspect version and state in the dashboard before any retry.",
     );
   }
-  console.log("Review submission", result.state, revision.state, VERSION);
+  console.log("Review submission", result["state"], revision["state"], VERSION);
 }
 if (import.meta.main) {
-  await submit(process.env, readFileSync(process.argv[2]));
+  const path = process.argv[2];
+  if (!path) {
+    throw Error("Missing verified ZIP path");
+  }
+  await submit(process.env, readFileSync(path));
 }

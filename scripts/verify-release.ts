@@ -2,9 +2,17 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
-export function verifyRelease(release, tag, directory) {
+export function verifyRelease(
+  release: {
+    tag_name: string;
+    draft: boolean;
+    prerelease: boolean;
+    assets: { name: string; state: string; digest: string }[];
+  },
+  tag: string,
+  directory: string,
+) {
   if (
     release.tag_name !== tag ||
     release.draft !== false ||
@@ -31,8 +39,11 @@ export function verifyRelease(release, tag, directory) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const { GITHUB_REPOSITORY, RELEASE_TAG, RELEASE_ASSET_DIRECTORY } = process.env;
+  if (!GITHUB_REPOSITORY || !RELEASE_TAG || !RELEASE_ASSET_DIRECTORY) {
+    throw Error("Missing release metadata");
+  }
   const release = execFileSync(
     "gh",
     ["api", `repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}`],

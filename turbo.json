@@ -11,9 +11,9 @@
   },
   "globalDependencies": [
     ".oxlintrc.json",
-    "scripts/archive-spec.js",
-    "scripts/build-extension.js",
-    "scripts/normalize-archives.js",
+    "scripts/archive-spec.ts",
+    "scripts/build-extension.ts",
+    "scripts/normalize-archives.ts",
     "tsconfig.base.json"
   ]
 }

@@ -29,12 +29,12 @@ Choose PNG, JPEG, or WebP in the popup. JPEG and WebP support adjustable quality
 
 Customize filenames with these tokens:
 
-| Token      | Example      |
-| ---------- | ------------ |
-| `%domain%` | `elanco.com` |
-| `%type%`   | `full-page`  |
-| `%date%`   | `2026-07-25` |
-| `%time%`   | `09-08-07`   |
+| Token      | Example       |
+| ---------- | ------------- |
+| `%domain%` | `example.com` |
+| `%type%`   | `full-page`   |
+| `%date%`   | `2026-07-25`  |
+| `%time%`   | `09-08-07`    |
 
 The default is `%domain%_%type%_%date%_%time%`. The selected file extension is appended automatically, and characters that are unsafe in filenames are sanitized.
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { submit } from "../scripts/store-submit.js";
+import { submit } from "../scripts/store-submit.ts";
 const bytes = Buffer.from("test");
 const env = {
   ITEM_ID: "a".repeat(32),
@@ -68,7 +68,7 @@ test("fail closed on identity, digest, upload, revision and status errors", asyn
     { ITEM_SLUG: "other" },
     { UNLISTED: "false" },
     { DELIVERY: "github-only" },
-    { SLUG: "servicenow-advanced-service-view", ITEM_SLUG: "servicenow-advanced-service-view" },
+    { SLUG: "unknown-package", ITEM_SLUG: "unknown-package" },
     { DIGEST: "bad" },
     { REFRESH_TOKEN: "" },
   ]) {

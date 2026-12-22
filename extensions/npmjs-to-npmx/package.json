@@ -5,7 +5,7 @@
   "description": "Redirect compatible npmjs.com pages to npmx.dev.",
   "type": "module",
   "scripts": {
-    "build": "node ../../scripts/build-extension.js",
+    "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src test",
     "test": "pnpm run build && pnpm run test:unit",
     "test:unit": "node --test",

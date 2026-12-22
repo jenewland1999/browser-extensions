@@ -1,20 +1,42 @@
 name: Stable release
-run-name: Promote ${{ inputs.candidate_tag }} · ${{ inputs.selection }} · ${{ inputs.delivery }} · dry run ${{ inputs.dry_run }}
+run-name: Promote ${{ github.sha }} · ${{ inputs.selection }} · ${{ inputs.delivery }} · dry run ${{ inputs.dry_run }}
 on:
   workflow_dispatch:
     inputs:
-      candidate_tag:
-        description: Immutable canary tag to promote
-        required: true
-        type: string
       selection:
-        description: Changed packages, selected slugs or all eligible packages
+        description: Release scope (tick extensions below for selected only)
         type: choice
-        options: [changed, selected, all]
+        options: [selected, changed, all]
+        default: selected
         required: true
-      extensions:
-        description: Comma-separated slugs for selected mode only
-        type: string
+      copy-tab-urls:
+        description: "Copy Tab URLs (selected mode)"
+        type: boolean
+        default: false
+      copy-page-url:
+        description: "Copy Page URL (selected mode)"
+        type: boolean
+        default: false
+      npmjs-to-npmx:
+        description: "npmjs to npmx (selected mode)"
+        type: boolean
+        default: false
+      page-screenshot:
+        description: "Page Screenshot (selected mode)"
+        type: boolean
+        default: false
+      reading-list-manager:
+        description: "Reading List Manager (selected mode)"
+        type: boolean
+        default: false
+      export-saved-groups:
+        description: "Export Saved Groups (selected mode)"
+        type: boolean
+        default: false
+      tessera:
+        description: "Tessera (selected mode)"
+        type: boolean
+        default: false
       delivery:
         description: Chrome Web Store action after GitHub publication
         type: choice
@@ -56,12 +78,10 @@ jobs:
         if: "!inputs.dry_run && inputs.delivery != 'github-only' && !inputs.confirmed_unlisted"
         run: exit 1
       - id: plan
-        run: node scripts/promotion.js
+        run: node scripts/promotion.ts
         env:
           GH_TOKEN: ${{ github.token }}
-          CANARY: ${{ inputs.candidate_tag }}
-          MODE: ${{ inputs.selection }}
-          SLUGS: ${{ inputs.extensions }}
+          RELEASE_INPUTS: ${{ toJSON(inputs) }}
       - if: steps.plan.outputs.items != '[]'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -105,7 +125,7 @@ jobs:
           SUMS: ${{ matrix.item.sums }}
         run: |
           mv "promotion/$SLUG" candidate
-          node scripts/publish-github.js
+          node scripts/publish-github.ts
 
   submit:
     needs: [plan, publish]
@@ -151,4 +171,4 @@ jobs:
           FILE: ${{ matrix.item.file }}
           VERSION: ${{ matrix.item.version }}
           DIGEST: ${{ matrix.item.hash }}
-        run: node scripts/store-submit.js "$FILE"
+        run: node scripts/store-submit.ts "$FILE"
