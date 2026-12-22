@@ -1,5 +1,7 @@
+import { checkBrowser } from "./check-browser.js";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { captureListing } from "./store-images.js";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -47,44 +49,56 @@ async function waitForFile(path, processHandle) {
   throw new Error("Timed out waiting for Chromium's DevTools endpoint.");
 }
 
-async function evaluate(webSocketUrl, expression) {
+async function evaluate(url, expression) {
+  const result = await command(url, "Runtime.evaluate", {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (result.exceptionDetails) {
+    throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+  }
+  return result.result.value;
+}
+
+async function connect(webSocketUrl) {
   const socket = new WebSocket(webSocketUrl);
   await new Promise((resolvePromise, reject) => {
     socket.addEventListener("open", resolvePromise, { once: true });
     socket.addEventListener("error", reject, { once: true });
   });
 
+  return socket;
+}
+async function command(target, method, params) {
+  const socket = typeof target === "string" ? await connect(target) : target;
   try {
     socket.send(
       JSON.stringify({
         id: 1,
-        method: "Runtime.evaluate",
-        params: { expression, awaitPromise: true, returnByValue: true },
+        method,
+        params,
       }),
     );
     return await new Promise((resolvePromise, reject) => {
       const timeout = setTimeout(() => reject(new Error("DevTools evaluation timed out.")), 10_000);
-      socket.addEventListener("message", ({ data }) => {
+      socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
         if (message.id !== 1) {
           return;
         }
         clearTimeout(timeout);
-        if (message.result.exceptionDetails) {
-          reject(
-            new Error(
-              message.result.exceptionDetails.exception?.description ??
-                message.result.exceptionDetails.text ??
-                "DevTools evaluation failed.",
-            ),
-          );
-          return;
+        if (message.error) {
+          reject(new Error(message.error.message));
+        } else {
+          resolvePromise(message.result);
         }
-        resolvePromise(message.result.result.value);
-      });
+      };
     });
   } finally {
-    socket.close();
+    if (typeof target === "string") {
+      socket.close();
+    }
   }
 }
 
@@ -174,6 +188,17 @@ try {
       throw new Error(
         `${extension.extension} did not finish startup (received ${JSON.stringify(state)}).`,
       );
+    }
+    {
+      const socket = await connect(target.webSocketDebuggerUrl);
+      try {
+        await checkBrowser(extension.extension, socket, command, evaluate);
+        if (process.argv.includes("--store-images")) {
+          await captureListing(extension, socket, command, evaluate);
+        }
+      } finally {
+        socket.close();
+      }
     }
     console.log(`Loaded ${extension.extension} (${extension.id}).`);
   }

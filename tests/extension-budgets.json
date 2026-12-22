@@ -1,0 +1,68 @@
+{
+  "copy-page-url": {
+    "zipKiB": 11,
+    "jsKiB": 5,
+    "access": { "permissions": ["activeTab", "clipboardWrite", "offscreen"] }
+  },
+  "copy-tab-urls": {
+    "zipKiB": 8,
+    "jsKiB": 3,
+    "access": { "permissions": ["tabs", "clipboardWrite"] }
+  },
+  "export-saved-groups": { "zipKiB": 14, "jsKiB": 19, "access": {} },
+  "npmjs-to-npmx": {
+    "zipKiB": 16,
+    "jsKiB": 11,
+    "access": {
+      "permissions": ["declarativeNetRequestWithHostAccess", "storage", "webNavigation"],
+      "host_permissions": ["*://npmjs.com/*", "*://www.npmjs.com/*"],
+      "content_scripts": [
+        {
+          "matches": ["*://npmjs.com/*", "*://www.npmjs.com/*"],
+          "js": ["content.js"],
+          "run_at": "document_start"
+        }
+      ]
+    }
+  },
+  "page-screenshot": {
+    "zipKiB": 17,
+    "jsKiB": 29,
+    "access": { "permissions": ["activeTab", "downloads", "scripting", "storage"] }
+  },
+  "reading-list-manager": {
+    "zipKiB": 12,
+    "jsKiB": 11,
+    "access": { "permissions": ["downloads", "readingList"] }
+  },
+  "servicenow-advanced-service-view": {
+    "zipKiB": 14,
+    "jsKiB": 8,
+    "access": {
+      "permissions": ["declarativeNetRequestWithHostAccess"],
+      "host_permissions": ["https://thespot.elanco.com/*"],
+      "content_scripts": [
+        {
+          "matches": ["https://thespot.elanco.com/*"],
+          "js": ["redirect.js", "history.js"],
+          "run_at": "document_start",
+          "world": "MAIN"
+        },
+        {
+          "matches": ["https://thespot.elanco.com/*"],
+          "js": ["redirect.js", "content.js"],
+          "run_at": "document_start",
+          "all_frames": true
+        }
+      ]
+    }
+  },
+  "tessera": {
+    "zipKiB": 149,
+    "jsKiB": 166,
+    "access": {
+      "permissions": ["favicon", "storage"],
+      "chrome_url_overrides": { "newtab": "newtab.html" }
+    }
+  }
+}
