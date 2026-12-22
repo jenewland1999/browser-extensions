@@ -11,7 +11,7 @@ import {
   createFilename,
   getCaptureTilePhase,
   getScaledCaptureTile,
-  limitPageMetricsForCapture,
+  validateFullPage,
   normalizeSettings,
   validateCanvasDimensions,
   validatePageMetrics,
@@ -135,7 +135,9 @@ function createViewportElement({ position, top, bottom, left, right, rect, style
       }
     },
     hasAttribute(name) {
-      if (name === "data-page-screenshot-hidden") return dataset.pageScreenshotHidden !== undefined;
+      if (name === "data-page-screenshot-hidden") {
+        return dataset.pageScreenshotHidden !== undefined;
+      }
       return attributes.has(name);
     },
     getBoundingClientRect() {
@@ -275,7 +277,7 @@ test("rejects invalid page metrics before creating tiles", () => {
   assert.throws(() => createCaptureTiles(metrics), /Invalid viewport width/);
 });
 
-test("bounds full-page capture height for growing feeds", () => {
+test("rejects oversized pages before capture without truncating them", () => {
   const metrics = {
     width: 1280,
     height: captureLimits.maxFullPageHeight + 5_000,
@@ -284,8 +286,12 @@ test("bounds full-page capture height for growing feeds", () => {
     scrollX: 0,
     scrollY: 0,
   };
-  assert.equal(limitPageMetricsForCapture(metrics).height, captureLimits.maxFullPageHeight);
-  assert.equal(limitPageMetricsForCapture({ ...metrics, height: 2_000 }).height, 2_000);
+  for (const height of [9999, 10000]) {
+    assert.doesNotThrow(() => validateFullPage({ ...metrics, height }));
+  }
+  assert.throws(() => validateFullPage({ ...metrics, height: 10001 }), /10,001.*10,000.*Viewport/);
+  assert.throws(() => validateFullPage(metrics), /15,000/);
+  assert.throws(() => validateFullPage({ ...metrics, height: NaN }), /Invalid page height/);
 });
 
 test("enforces canvas dimensions and estimated memory limits", () => {
@@ -342,7 +348,9 @@ test("rejects captured data when post-capture verification fails", async () => {
     captureWithVerification(
       async () => {
         verification += 1;
-        if (verification === 2) throw new Error("tab changed");
+        if (verification === 2) {
+          throw new Error("tab changed");
+        }
       },
       async () => "untrusted-captured-data",
     ),

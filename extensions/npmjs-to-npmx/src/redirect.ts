@@ -30,7 +30,9 @@ export function getRedirectUrl(value: string, settings: Readonly<Settings>): str
 
 export function getOmniboxUrl(value: string): string {
   const query = value.trim();
-  if (!query) return "https://npmx.dev/";
+  if (!query) {
+    return "https://npmx.dev/";
+  }
 
   const search = query.match(/^(?:(?:s|search)\s+|\?\s*)(.+)$/i);
   const searchQuery = search?.[1];

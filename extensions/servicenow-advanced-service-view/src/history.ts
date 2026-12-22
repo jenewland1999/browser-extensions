@@ -6,13 +6,17 @@
   };
   const getAdvancedApplicationServiceUrl = runtime.getAdvancedApplicationServiceUrl;
 
-  if (getAdvancedApplicationServiceUrl === undefined) return;
+  if (getAdvancedApplicationServiceUrl === undefined) {
+    return;
+  }
 
   type HistoryUrl = string | URL | null | undefined;
   type HistoryMethod = (data: unknown, unused: string, url?: HistoryUrl) => void;
 
   function rewriteHistoryUrl(value: HistoryUrl): HistoryUrl {
-    if (value === null || value === undefined) return value;
+    if (value === null || value === undefined) {
+      return value;
+    }
 
     const destination = getAdvancedApplicationServiceUrl(
       new URL(value.toString(), window.location.href).href,
@@ -32,7 +36,9 @@
     };
   }
 
-  if (runtime.__serviceNowAdvancedHistoryPatched) return;
+  if (runtime.__serviceNowAdvancedHistoryPatched) {
+    return;
+  }
   runtime.__serviceNowAdvancedHistoryPatched = true;
 
   patchHistoryMethod("pushState");

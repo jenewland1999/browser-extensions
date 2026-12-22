@@ -17,11 +17,15 @@ function render() {
       control.checked = settings[control.name];
     }
   }
-  if (routes) routes.disabled = !settings.enabled;
+  if (routes) {
+    routes.disabled = !settings.enabled;
+  }
 }
 
 function showStatus(message: string, isError = false): void {
-  if (!status) return;
+  if (!status) {
+    return;
+  }
   status.textContent = message;
   status.classList.toggle("error", isError);
 }
@@ -40,7 +44,9 @@ async function persistSettings(nextSettings: Settings): Promise<void> {
       throw new Error(response.error ?? "Could not save settings.");
     }
     committedSettings = response.settings;
-    if (settings === nextSettings) showStatus("Settings saved.");
+    if (settings === nextSettings) {
+      showStatus("Settings saved.");
+    }
   } catch (error) {
     let reconciledSettings = committedSettings;
     try {
@@ -69,7 +75,9 @@ try {
 
 for (const control of formControls) {
   control.addEventListener("change", () => {
-    if (!isSettingName(control.name)) return;
+    if (!isSettingName(control.name)) {
+      return;
+    }
     settings = { ...settings, [control.name]: control.checked };
     const nextSettings = settings;
     render();

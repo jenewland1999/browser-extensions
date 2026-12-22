@@ -15,13 +15,19 @@ function rewriteApplicationServiceLink(link: HTMLAnchorElement): void {
 
 function rewriteApplicationServiceLinks(root: ParentNode): void {
   for (const link of root.querySelectorAll("a[href]")) {
-    if (link instanceof HTMLAnchorElement) rewriteApplicationServiceLink(link);
+    if (link instanceof HTMLAnchorElement) {
+      rewriteApplicationServiceLink(link);
+    }
   }
 }
 
 function findApplicationServiceLink(event: MouseEvent): HTMLAnchorElement | null {
-  if (event.target instanceof HTMLAnchorElement) return event.target;
-  if (!(event.target instanceof Element)) return null;
+  if (event.target instanceof HTMLAnchorElement) {
+    return event.target;
+  }
+  if (!(event.target instanceof Element)) {
+    return null;
+  }
 
   const link = event.target.closest("a[href]");
   return link instanceof HTMLAnchorElement ? link : null;
@@ -44,12 +50,16 @@ function preserveApplicationServiceTableHistory(topWindow: Window): void {
 
 function handleLinkActivation(event: MouseEvent): void {
   const link = findApplicationServiceLink(event);
-  if (link === null) return;
+  if (link === null) {
+    return;
+  }
 
   const destination =
     serviceNowRedirectApi.getAdvancedApplicationServiceUrl(link.href) ??
     (rewrittenApplicationServiceLinks.has(link) ? link.href : null);
-  if (destination === null) return;
+  if (destination === null) {
+    return;
+  }
   link.href = destination;
 
   const target = link.target.trim().toLowerCase();
@@ -82,8 +92,12 @@ const linkObserver = new MutationObserver((mutations) => {
     }
 
     for (const node of mutation.addedNodes) {
-      if (node instanceof HTMLAnchorElement) rewriteApplicationServiceLink(node);
-      if (node instanceof Element) rewriteApplicationServiceLinks(node);
+      if (node instanceof HTMLAnchorElement) {
+        rewriteApplicationServiceLink(node);
+      }
+      if (node instanceof Element) {
+        rewriteApplicationServiceLinks(node);
+      }
     }
   }
 });

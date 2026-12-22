@@ -39,14 +39,20 @@ export function readGroups(records: Uint8Array[]) {
   const headers = new Set<string>();
   let skipped = 0;
   function group(id: string) {
-    if (!id) throw new Error("Missing group ID");
-    if (!groups.has(id)) groups.set(id, { title: "", tabs: [] });
+    if (!id) {
+      throw new Error("Missing group ID");
+    }
+    if (!groups.has(id)) {
+      groups.set(id, { title: "", tabs: [] });
+    }
     return groups.get(id)!;
   }
   for (const record of records) {
     try {
       const payload = fields(record).strings.get(2);
-      if (!payload) throw new Error("Missing specifics");
+      if (!payload) {
+        throw new Error("Missing specifics");
+      }
       const entity = fields(payload);
       const header = entity.strings.get(4),
         entry = entity.strings.get(5);
@@ -57,13 +63,17 @@ export function readGroups(records: Uint8Array[]) {
       } else if (entry) {
         const tab = fields(entry);
         const url = tab.text(3);
-        if (!url || /[\r\n]/.test(url)) throw new Error("Missing URL");
+        if (!url || /[\r\n]/.test(url)) {
+          throw new Error("Missing URL");
+        }
         group(tab.text(1)).tabs.push({
           position: tab.numbers.get(2) ?? 0,
           title: tab.text(4),
           url,
         });
-      } else skipped++;
+      } else {
+        skipped++;
+      }
     } catch {
       skipped++;
     }
@@ -77,6 +87,8 @@ export function readGroups(records: Uint8Array[]) {
     }
   }
   const result = [...groups.values()];
-  for (const item of result) item.tabs.sort((a, b) => a.position - b.position);
+  for (const item of result) {
+    item.tabs.sort((a, b) => a.position - b.position);
+  }
   return { groups: result, skipped, orphaned };
 }

@@ -71,7 +71,9 @@ test("new tab exposes theme and background choices", async () => {
     readFile("dist/newtab.html", "utf8"),
     readFile("dist/newtab.css", "utf8"),
   ]);
-  for (const theme of THEMES) assert.match(html, new RegExp(`value="${theme}"`));
+  for (const theme of THEMES) {
+    assert.match(html, new RegExp(`value="${theme}"`));
+  }
   for (const pattern of BACKGROUND_PATTERNS) {
     assert.match(html, new RegExp(`value="${pattern}"`));
     if (pattern !== "plain") {
@@ -533,7 +535,7 @@ test("nested space shares fill while top-level sections fit content", async () =
   assert.match(script, /name="grow" type="range" min="1" max="6"/);
   assert.doesNotMatch(script, /Fit content/);
   assert.match(css, /\.canvas > \.section \{[\s\S]+?flex: 0 0 auto;/);
-  assert.match(script, /if \(!parent\)\s+return undefined;/);
+  assert.match(script, /if \(!parent\) \{\s+return undefined;/);
   assert.match(css, /\.section-content\.direction-vertical > \*/);
   assert.match(css, /\.section-content > \.section\.collapsed/);
 });
@@ -639,7 +641,7 @@ test("new and reset toolbars default to the bottom centre anchor", async () => {
   );
   assert.match(script, /render\(\);\s+setDefaultToolbarPosition\(\);\s+\}/);
   assert.match(script, /else \{\s+setDefaultToolbarPosition\(\);\s+\}/);
-  assert.match(script, /if \(!toolbarAnchor \|\| toolbar\.hidden\)\s+return;/);
+  assert.match(script, /if \(!toolbarAnchor \|\| toolbar\.hidden\) \{\s+return;/);
   assert.match(css, /\.toolbar \{[\s\S]+top: auto;\s+bottom: 12px;\s+left: 50%;/);
 });
 
