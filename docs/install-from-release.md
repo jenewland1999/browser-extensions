@@ -29,7 +29,6 @@ page-screenshot-v1.2.0.zip
 copy-page-url-v1.2.0.zip
 reading-list-manager-v1.2.0.zip
 export-saved-groups-v1.2.0.zip
-servicenow-advanced-service-view-v1.2.0.zip
 tessera-v1.2.0.zip
 SHA256SUMS
 ```

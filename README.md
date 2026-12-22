@@ -5,16 +5,15 @@ Turborepo.
 
 ## Extensions
 
-| Extension                                                                       | Description                                                    |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [Copy Tab URLs](extensions/copy-tab-urls)                                       | Copy the current window’s tab URLs, one per line.              |
-| [npmjs to npmx](extensions/npmjs-to-npmx)                                       | Redirect compatible npmjs.com pages to npmx.dev.               |
-| [Page Screenshot](extensions/page-screenshot)                                   | Capture viewport and full-page screenshots.                    |
-| [Copy Page URL](extensions/copy-page-url)                                       | Copy the current URL with or without its query string.         |
-| [Reading List Manager](extensions/reading-list-manager)                         | Import, export, and clear Chrome Reading List entries.         |
-| [Export Saved Groups](extensions/export-saved-groups)                           | Export saved tab groups from a local Chromium snapshot.        |
-| [ServiceNow Advanced Service View](extensions/servicenow-advanced-service-view) | Redirect ServiceNow application services to the advanced view. |
-| [Tessera](extensions/tessera)                                                   | Build a nested, local-only new tab workspace.                  |
+| Extension                                               | Description                                             |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| [Copy Tab URLs](extensions/copy-tab-urls)               | Copy the current window’s tab URLs, one per line.       |
+| [npmjs to npmx](extensions/npmjs-to-npmx)               | Redirect compatible npmjs.com pages to npmx.dev.        |
+| [Page Screenshot](extensions/page-screenshot)           | Capture viewport and full-page screenshots.             |
+| [Copy Page URL](extensions/copy-page-url)               | Copy the current URL with or without its query string.  |
+| [Reading List Manager](extensions/reading-list-manager) | Import, export, and clear Chrome Reading List entries.  |
+| [Export Saved Groups](extensions/export-saved-groups)   | Export saved tab groups from a local Chromium snapshot. |
+| [Tessera](extensions/tessera)                           | Build a nested, local-only new tab workspace.           |
 
 ## Requirements
 
