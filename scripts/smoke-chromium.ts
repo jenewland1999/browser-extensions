@@ -193,7 +193,7 @@ try {
     for (let attempt = 0; attempt < 100 && !state?.ready; attempt += 1) {
       const result = await evaluate(
         target.webSocketDebuggerUrl,
-        "({ id: globalThis.chrome?.runtime?.id, ready: document.documentElement?.dataset.extensionReady === 'true' })",
+        "({ id: globalThis.chrome?.runtime?.id ?? null, ready: document.documentElement?.dataset.extensionReady === 'true' })",
       );
       if (!result || typeof result !== "object" || !("ready" in result) || !("id" in result)) {
         throw Error("Invalid startup response");
