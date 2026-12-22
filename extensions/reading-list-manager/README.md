@@ -15,7 +15,7 @@ Manifest V3 Chrome extension for importing, exporting, and clearing Reading List
 
 1. Run `pnpm --filter @browser-extensions/reading-list-manager build` from the repository root.
 2. Open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked**.
-3. Choose `extensions/reading-list-exporter/dist`.
+3. Choose `extensions/reading-list-manager/dist`.
 4. Open the extension and select **Export for Raindrop**.
 5. In Raindrop, open **Settings → Import → HTML file**, then import the downloaded file.
 6. Check that the imported links are present in Raindrop.

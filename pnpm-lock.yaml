@@ -206,7 +206,7 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  extensions/page-url-copier:
+  extensions/copy-page-url:
     devDependencies:
       '@types/chrome':
         specifier: 0.3.7
@@ -215,7 +215,7 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  extensions/reading-list-exporter:
+  extensions/reading-list-manager:
     devDependencies:
       '@types/chrome':
         specifier: 0.3.7
@@ -224,7 +224,7 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  extensions/saved-group-exporter:
+  extensions/export-saved-groups:
     devDependencies:
       '@types/chrome':
         specifier: 0.3.7

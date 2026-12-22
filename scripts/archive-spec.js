@@ -62,8 +62,8 @@ export const archives = [
     ],
   },
   {
-    extension: "page-url-copier",
-    archive: "page-url-copier.zip",
+    extension: "copy-page-url",
+    archive: "copy-page-url.zip",
     files: [
       "manifest.json",
       "background.js",
@@ -79,7 +79,7 @@ export const archives = [
     background: true,
   },
   {
-    extension: "reading-list-exporter",
+    extension: "reading-list-manager",
     archive: "reading-list-manager.zip",
     page: "popup.html",
     files: [
@@ -96,8 +96,8 @@ export const archives = [
     ],
   },
   {
-    extension: "saved-group-exporter",
-    archive: "saved-group-exporter.zip",
+    extension: "export-saved-groups",
+    archive: "export-saved-groups.zip",
     files: [
       "manifest.json",
       "background.js",
