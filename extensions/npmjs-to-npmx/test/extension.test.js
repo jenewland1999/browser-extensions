@@ -163,6 +163,7 @@ test("builds safe omnibox package and search URLs", () => {
 
 test("rejects partial and malformed settings messages", () => {
   assert.equal(isSettings(DEFAULT_SETTINGS), true);
-  for (const value of [undefined, null, [], { enabled: true }, { ...DEFAULT_SETTINGS, users: 1 }])
+  for (const value of [undefined, null, [], { enabled: true }, { ...DEFAULT_SETTINGS, users: 1 }]) {
     assert.equal(isSettings(value), false);
+  }
 });

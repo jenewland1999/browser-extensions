@@ -70,7 +70,9 @@ test("settles operations with bounded concurrency and progress", async () => {
       maximumActive = Math.max(maximumActive, active);
       await new Promise((resolve) => setTimeout(resolve, 5));
       active--;
-      if (value === 3) throw new Error("failed");
+      if (value === 3) {
+        throw new Error("failed");
+      }
     },
     (completed, total) => progress.push([completed, total]),
   );

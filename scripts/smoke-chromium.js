@@ -38,7 +38,9 @@ async function waitForFile(path, processHandle) {
     try {
       return readFileSync(path, "utf8");
     } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+      if (error.code !== "ENOENT") {
+        throw error;
+      }
     }
     await wait(100);
   }
@@ -64,7 +66,9 @@ async function evaluate(webSocketUrl, expression) {
       const timeout = setTimeout(() => reject(new Error("DevTools evaluation timed out.")), 10_000);
       socket.addEventListener("message", ({ data }) => {
         const message = JSON.parse(data);
-        if (message.id !== 1) return;
+        if (message.id !== 1) {
+          return;
+        }
         clearTimeout(timeout);
         if (message.result.exceptionDetails) {
           reject(
@@ -123,7 +127,9 @@ const arguments_ = [
   `--load-extension=${extensionPaths}`,
 ];
 
-if (process.platform === "linux") arguments_.push("--no-sandbox");
+if (process.platform === "linux") {
+  arguments_.push("--no-sandbox");
+}
 arguments_.push("about:blank");
 
 const browser = spawn(executable, arguments_, { stdio: ["ignore", "ignore", "pipe"] });
@@ -148,7 +154,9 @@ try {
     const response = await fetch(`${origin}/json/new?${encodeURI(url)}`, {
       method: "PUT",
     });
-    if (!response.ok) throw new Error(`Could not open ${url}: HTTP ${response.status}.`);
+    if (!response.ok) {
+      throw new Error(`Could not open ${url}: HTTP ${response.status}.`);
+    }
     const target = await response.json();
 
     let state;
@@ -157,7 +165,9 @@ try {
         target.webSocketDebuggerUrl,
         "({ id: globalThis.chrome?.runtime?.id, ready: document.documentElement?.dataset.extensionReady === 'true' })",
       );
-      if (state?.id !== extension.id || !state.ready) await wait(100);
+      if (state?.id !== extension.id || !state.ready) {
+        await wait(100);
+      }
     }
 
     if (state?.id !== extension.id || !state.ready) {
@@ -174,20 +184,30 @@ try {
   for (let attempt = 0; attempt < 50 && backgroundIds.size > 0; attempt += 1) {
     const targets = await fetch(`${origin}/json/list`).then((response) => response.json());
     for (const target of targets) {
-      if (target.type !== "service_worker") continue;
+      if (target.type !== "service_worker") {
+        continue;
+      }
       const match = /^chrome-extension:\/\/([a-p]{32})\//.exec(target.url);
-      if (match?.[1]) backgroundIds.delete(match[1]);
+      if (match?.[1]) {
+        backgroundIds.delete(match[1]);
+      }
     }
-    if (backgroundIds.size > 0) await wait(100);
+    if (backgroundIds.size > 0) {
+      await wait(100);
+    }
   }
   if (backgroundIds.size > 0) {
     throw new Error(`Background service workers did not start: ${[...backgroundIds].join(", ")}.`);
   }
 } catch (error) {
-  if (standardError) error.message += `\nChromium stderr:\n${standardError}`;
+  if (standardError) {
+    error.message += `\nChromium stderr:\n${standardError}`;
+  }
   throw error;
 } finally {
-  if (browser.exitCode === null && browser.signalCode === null) browser.kill("SIGTERM");
+  if (browser.exitCode === null && browser.signalCode === null) {
+    browser.kill("SIGTERM");
+  }
 
   const closedGracefully = await Promise.race([
     browserClosed.then(() => true),

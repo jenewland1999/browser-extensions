@@ -17,9 +17,12 @@
         <span><strong>Viewport</strong><small>Capture visible area</small></span>
         <kbd id="shortcut-viewport"></kbd>
       </button>
-      <button type="button" data-capture="full-page">
+      <button type="button" data-capture="full-page" disabled aria-describedby="height-note">
         <span class="icon full-page" aria-hidden="true"></span>
-        <span><strong>Full page</strong><small>Up to 10,000 CSS pixels high</small></span>
+        <span
+          ><strong>Full page</strong
+          ><small id="height-note" role="status">Checking page height…</small></span
+        >
         <kbd id="shortcut-full-page"></kbd>
       </button>
       <section class="settings" aria-labelledby="settings-title">

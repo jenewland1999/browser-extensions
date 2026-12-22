@@ -6,8 +6,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
     typeof message !== "object" ||
     !("text" in message) ||
     typeof message.text !== "string"
-  )
+  ) {
     return false;
+  }
   const field = document.querySelector("textarea")!;
   field.value = message.text;
   field.select();

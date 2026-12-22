@@ -7,10 +7,9 @@ import {
   defaultSettings,
   getCaptureTilePhase,
   getScaledCaptureTile,
-  limitPageMetricsForCapture,
+  validateFullPage,
   normalizeSettings,
   validateCanvasDimensions,
-  validatePageMetrics,
   type CaptureSettings,
   type CaptureTabIdentity,
   type PageMetrics,
@@ -29,8 +28,9 @@ const captureInProgressMessage = "A screenshot capture is already in progress.";
 
 async function getActiveTab(): Promise<chrome.tabs.Tab & CaptureTabIdentity> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id === undefined || tab.windowId === undefined || !tab.url)
+  if (tab?.id === undefined || tab.windowId === undefined || !tab.url) {
     throw new Error("No active browser tab found.");
+  }
   if (tab.url?.startsWith("chrome://") || tab.url?.startsWith("edge://")) {
     throw new Error("Browser pages cannot be captured. Open a website first.");
   }
@@ -60,7 +60,9 @@ async function download(
 ): Promise<void> {
   let hostname = "page";
   try {
-    if (tab.url) hostname = new URL(tab.url).hostname;
+    if (tab.url) {
+      hostname = new URL(tab.url).hostname;
+    }
   } catch {
     // Keep the generic fallback for URLs without a standard hostname.
   }
@@ -132,7 +134,9 @@ async function executeOnTab<T>(
   args: never[] = [],
 ): Promise<T> {
   const [result] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
-  if (!result) throw new Error("Could not access page content.");
+  if (!result) {
+    throw new Error("Could not access page content.");
+  }
   return result.result as T;
 }
 
@@ -148,7 +152,9 @@ async function captureViewport(settings: CaptureSettings): Promise<void> {
     validateCanvasDimensions(image.width, image.height);
     canvas = new OffscreenCanvas(image.width, image.height);
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not create screenshot canvas.");
+    if (!context) {
+      throw new Error("Could not create screenshot canvas.");
+    }
     context.drawImage(image, 0, 0);
   } finally {
     image.close();
@@ -175,7 +181,9 @@ async function canvasToDataUrl(
 ): Promise<string> {
   const type = `image/${settings.format}`;
   const options: ImageEncodeOptions = { type };
-  if (settings.format !== "png") options.quality = settings.quality / 100;
+  if (settings.format !== "png") {
+    options.quality = settings.quality / 100;
+  }
   return blobToDataUrl(await canvas.convertToBlob(options));
 }
 
@@ -183,20 +191,22 @@ function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+async function measureFullPage(tab: CaptureTabIdentity): Promise<PageMetrics> {
+  const metrics = await executeOnTab<PageMetrics>(tab.id, readPageMetrics);
+  await verifyCaptureTab(tab);
+  validateFullPage(metrics);
+  return metrics;
+}
+
 async function captureFullPage(settings: CaptureSettings): Promise<void> {
   const tab = await getActiveTab();
   const tabId = tab.id as number;
+  const metrics = await measureFullPage(tab);
   const pageState = await executeOnTab<PageState>(tabId, preparePageForCapture);
   let canvas: OffscreenCanvas | undefined;
   let context: OffscreenCanvasRenderingContext2D | null = null;
 
   try {
-    const measuredMetrics = await executeOnTab<PageMetrics>(tabId, readPageMetrics);
-    validatePageMetrics(measuredMetrics);
-    // Keep captures bounded so an infinite feed cannot turn the capture pass into an
-    // ever-growing scroll-and-load loop. The measured height is still used for ordinary pages.
-    const metrics = limitPageMetricsForCapture(measuredMetrics);
-    validateCanvasDimensions(metrics.width, metrics.height);
     const tiles = createCaptureTiles(metrics);
     let scale = 1;
     let lastCaptureTime = 0;
@@ -229,7 +239,9 @@ async function captureFullPage(settings: CaptureSettings): Promise<void> {
           validateCanvasDimensions(canvasWidth, canvasHeight);
           canvas = new OffscreenCanvas(canvasWidth, canvasHeight);
           context = canvas.getContext("2d");
-          if (!context) throw new Error("Could not create screenshot canvas.");
+          if (!context) {
+            throw new Error("Could not create screenshot canvas.");
+          }
         }
 
         const scaledTile = getScaledCaptureTile(tile, scale);
@@ -263,7 +275,9 @@ async function captureFullPage(settings: CaptureSettings): Promise<void> {
     await executeOnTab(tabId, restorePageState, [pageState] as never[]).catch(() => undefined);
   }
 
-  if (!canvas) throw new Error("Page produced no screenshot data.");
+  if (!canvas) {
+    throw new Error("Page produced no screenshot data.");
+  }
   await download(await canvasToDataUrl(canvas, settings), settings, tab, "full-page");
 }
 
@@ -272,8 +286,11 @@ async function getSettings(): Promise<CaptureSettings> {
 }
 
 async function runCapture(captureType: CaptureType, settings: CaptureSettings): Promise<void> {
-  if (captureType === "full-page") await captureFullPage(settings);
-  else await captureViewport(settings);
+  if (captureType === "full-page") {
+    await captureFullPage(settings);
+  } else {
+    await captureViewport(settings);
+  }
 }
 
 async function performCapture(
@@ -281,7 +298,9 @@ async function performCapture(
   settings?: CaptureSettings,
 ): Promise<CaptureResult> {
   const release = captureLock.tryAcquire();
-  if (!release) return { error: captureInProgressMessage };
+  if (!release) {
+    return { error: captureInProgressMessage };
+  }
   try {
     await runCapture(captureType, settings ?? (await getSettings()));
     return { saved: true };
@@ -302,14 +321,30 @@ chrome.runtime.onMessage.addListener(
       sender.url !== chrome.runtime.getURL("popup.html") ||
       !message ||
       typeof message !== "object"
-    )
+    ) {
       return false;
+    }
     if (message.type === "capture-result") {
       sendResponse(captureResult ?? {});
       captureResult = undefined;
       return false;
     }
-    if (message.type !== "capture") return false;
+    if (message.type === "check-full-page") {
+      void getActiveTab()
+        .then(measureFullPage)
+        .then(
+          () => sendResponse({ available: true }),
+          (error: unknown) =>
+            sendResponse({
+              available: false,
+              error: error instanceof Error ? error.message : "Cannot measure this page.",
+            }),
+        );
+      return true;
+    }
+    if (message.type !== "capture") {
+      return false;
+    }
     const settings = normalizeSettings(message.settings);
     const captureType = message.captureType === "full-page" ? "full-page" : "viewport";
     void performCapture(captureType, settings).then(sendResponse);
@@ -318,7 +353,9 @@ chrome.runtime.onMessage.addListener(
 );
 
 chrome.commands.onCommand.addListener((command) => {
-  if (command !== "capture-viewport" && command !== "capture-full-page") return;
+  if (command !== "capture-viewport" && command !== "capture-full-page") {
+    return;
+  }
   const captureType = command === "capture-full-page" ? "full-page" : "viewport";
   void performCapture(captureType).then((result) => {
     captureResult = result;
