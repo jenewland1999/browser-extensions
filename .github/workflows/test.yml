@@ -57,7 +57,7 @@ jobs:
           if-no-files-found: error
 
       - name: Package local candidates
-        run: node scripts/promotion.js preview
+        run: node scripts/promotion.ts preview
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: store-previews

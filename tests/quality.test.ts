@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { unzipSync } from "fflate";
-import { archives } from "../scripts/archive-spec.js";
+import { archives } from "../scripts/archive-spec.ts";
 
 const budgets = JSON.parse(readFileSync("tests/extension-budgets.json", "utf8"));
 for (const { extension, archive } of archives) {

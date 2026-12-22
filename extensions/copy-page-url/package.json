@@ -5,7 +5,7 @@
   "description": "Copy the current URL with or without its query string.",
   "type": "module",
   "scripts": {
-    "build": "node ../../scripts/build-extension.js",
+    "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src test",
     "test": "pnpm run build && pnpm run test:unit",
     "test:unit": "node --test",

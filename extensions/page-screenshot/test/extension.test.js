@@ -360,8 +360,8 @@ test("rejects captured data when post-capture verification fails", async () => {
 
 test("creates timestamped screenshot path", () => {
   assert.equal(
-    createFilename(new Date(2026, 6, 25, 9, 8, 7), "png", "www.elanco.com", "viewport"),
-    "elanco.com_viewport_2026-07-25_09-08-07.png",
+    createFilename(new Date(2026, 6, 25, 9, 8, 7), "png", "www.example.com", "viewport"),
+    "example.com_viewport_2026-07-25_09-08-07.png",
   );
   assert.equal(
     createFilename(new Date(2026, 6, 25, 9, 8, 7), "jpeg", "docs.example.com", "full-page"),
@@ -372,11 +372,11 @@ test("creates timestamped screenshot path", () => {
     createFilename(
       new Date(2026, 6, 25, 9, 8, 7),
       "png",
-      "www.elanco.com",
+      "www.example.com",
       "full-page",
       "%date%--%domain%--%type%",
     ),
-    "2026-07-25--elanco.com--full-page.png",
+    "2026-07-25--example.com--full-page.png",
   );
 });
 

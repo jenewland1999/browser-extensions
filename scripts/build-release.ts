@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { archives } from "./archive-spec.js";
+import { archives } from "./archive-spec.ts";
 
 const versionPart = "(?:0|[1-9]\\d*)";
 const releaseTagPattern = new RegExp(
@@ -12,7 +12,15 @@ const releaseTagPattern = new RegExp(
 );
 const chromeVersionPattern = /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,3}$/;
 
-export function validateReleaseMetadata({ tag, browserVersion, versionName }) {
+export function validateReleaseMetadata({
+  tag,
+  browserVersion,
+  versionName,
+}: {
+  tag: string;
+  browserVersion: string;
+  versionName: string;
+}) {
   if (!releaseTagPattern.test(tag)) {
     throw new Error(`Invalid release tag: ${tag}`);
   }
@@ -29,15 +37,15 @@ export function validateReleaseMetadata({ tag, browserVersion, versionName }) {
   }
 }
 
-export function releaseAssetName(archive, tag) {
+export function releaseAssetName(archive: string, tag: string) {
   return `${basename(archive, ".zip")}-${tag}.zip`;
 }
 
-function parseArguments(arguments_) {
+function parseArguments(arguments_: string[]) {
   if (arguments_[0] === "--") {
     arguments_ = arguments_.slice(1);
   }
-  const options = {};
+  const options: Record<string, string> = {};
   for (let index = 0; index < arguments_.length; index += 2) {
     const name = arguments_[index];
     const value = arguments_[index + 1];
@@ -51,10 +59,13 @@ function parseArguments(arguments_) {
 
 function main() {
   const options = parseArguments(process.argv.slice(2));
-  const tag = options.tag;
-  const browserVersion = options.browser_version;
-  const versionName = options.version_name;
-  const outputDirectory = resolve(options.output_directory ?? "release-assets");
+  const tag = options["tag"];
+  const browserVersion = options["browser_version"];
+  const versionName = options["version_name"];
+  if (!tag || !browserVersion || !versionName) {
+    throw Error("Missing release metadata");
+  }
+  const outputDirectory = resolve(options["output_directory"] ?? "release-assets");
 
   validateReleaseMetadata({ tag, browserVersion, versionName });
   mkdirSync(outputDirectory, { recursive: true });
@@ -69,7 +80,7 @@ function main() {
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   }
 
-  execFileSync(process.execPath, ["scripts/normalize-archives.js"], { stdio: "inherit" });
+  execFileSync(process.execPath, ["scripts/normalize-archives.ts"], { stdio: "inherit" });
 
   const checksumLines = [];
   for (const { extension, archive } of archives) {

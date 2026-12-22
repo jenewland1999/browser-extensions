@@ -3,13 +3,16 @@ import { resolve } from "node:path";
 
 import { zipSync } from "fflate";
 
-import { archives } from "./archive-spec.js";
+import { archives } from "./archive-spec.ts";
 
 // Constructed in local time because ZIP stores calendar fields without a time zone.
 const timestamp = new Date(1980, 0, 1);
 
-export function writeArchive({ archive, files }, outputDirectory) {
-  const contents = {};
+export function writeArchive(
+  { archive, files }: (typeof archives)[number],
+  outputDirectory: string,
+) {
+  const contents: Record<string, Uint8Array> = {};
 
   for (const file of files) {
     contents[file] = readFileSync(resolve(outputDirectory, file));

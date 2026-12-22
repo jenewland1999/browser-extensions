@@ -5,7 +5,7 @@
   "description": "A calm, tile-based Chromium new tab workspace.",
   "type": "module",
   "scripts": {
-    "build": "node ../../scripts/build-extension.js",
+    "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src scripts test",
     "test": "pnpm run build && pnpm run test:unit",
     "test:unit": "node --test",

@@ -2,16 +2,33 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
-import { selection, eligible, planItem, changelog } from "../scripts/promotion.js";
+import { candidateTag, selection, eligible, planItem, changelog } from "../scripts/promotion.ts";
 
 test("selection restricts the release surface", () => {
   assert.deepEqual(selection("changed"), eligible);
   assert.deepEqual(selection("all"), eligible);
-  assert.deepEqual(selection("selected", "tessera, copy-page-url"), ["tessera", "copy-page-url"]);
-  for (const input of ["", "../foo", "servicenow-advanced-service-view", "tessera,tessera"]) {
+  assert.deepEqual(selection("selected", { tessera: true, "copy-page-url": true }), [
+    "copy-page-url",
+    "tessera",
+  ]);
+  for (const input of [{}, { unknown: true }, { tessera: "true" }, { tessera: false }]) {
     assert.throws(() => selection("selected", input));
   }
-  assert.throws(() => selection("changed", "tessera"));
+  assert.throws(() => selection("changed", { tessera: true }));
+  assert.throws(() => selection("all", { tessera: true }));
+  assert.throws(() => selection("invalid"));
+  const yaml = readFileSync(".github/workflows/release.yml", "utf8");
+  for (const slug of eligible) {
+    assert.ok(yaml.includes("      " + slug + ":\n"));
+  }
+  assert.ok(!yaml.includes("type: string"));
+});
+test("requires exactly one canary at the dispatch commit", () => {
+  const tag = "v1.4.0-canary.47";
+  assert.equal(candidateTag(["tessera@1.4.0", tag]), tag);
+  assert.throws(() => candidateTag([]));
+  assert.throws(() => candidateTag(["v1.2.3-canary.invalid"]));
+  assert.throws(() => candidateTag([tag, "v1.5.0-canary.47"]));
 });
 test("changelog requires descending Chrome versions and notes", () => {
   for (const input of ["", "## 1.0.0\n", "## 65536.0.0\ntext", "## 1.0.0\ntext\n## 2.0.0\ntext"]) {
@@ -61,6 +78,7 @@ for (const slug of eligible) {
     later.bytes = zipSync(source);
     assert.throws(() => planItem(later), /Increase/);
     const [major, minor, patch] = first.version.split(".").map(Number);
+    assert.ok(patch !== undefined);
     const next = [major, minor, patch + 1].join(".");
     assert.equal(
       planItem({ ...later, markdown: `## ${next}\n- Updated\n` + markdown })?.version,
