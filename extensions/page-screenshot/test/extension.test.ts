@@ -15,11 +15,11 @@ import {
   normalizeSettings,
   validateCanvasDimensions,
   validatePageMetrics,
-} from "../dist/capture.js";
+} from "#built/capture.js";
 import {
   restoreViewportElements,
   setViewportElementsForCapture,
-} from "../dist/viewport-elements.js";
+} from "#built/viewport-elements.js";
 
 const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
 
@@ -92,10 +92,13 @@ test("keeps scaled tile edges continuous", () => {
   for (let index = 1; index < scaledTiles.length; index += 1) {
     const previous = scaledTiles[index - 1];
     const current = scaledTiles[index];
+    assert.ok(previous && current);
     assert.equal(previous.destinationY + previous.destinationHeight, current.destinationY);
   }
-  assert.equal(scaledTiles[2].destinationHeight, 1_146);
-  assert.throws(() => getScaledCaptureTile(tiles[0], 0), /Invalid screenshot scale/);
+  assert.equal(scaledTiles[2]?.destinationHeight, 1_146);
+  const first = tiles[0];
+  assert.ok(first);
+  assert.throws(() => getScaledCaptureTile(first, 0), /Invalid screenshot scale/);
 });
 
 test("assigns the correct visibility phase to each capture tile", () => {
@@ -106,7 +109,23 @@ test("assigns the correct visibility phase to each capture tile", () => {
   assert.throws(() => getCaptureTilePhase(3, 3), /Invalid capture tile position/);
 });
 
-function createViewportElement({ position, top, bottom, left, right, rect, style = null }) {
+function createViewportElement({
+  position,
+  top,
+  bottom,
+  left,
+  right,
+  rect,
+  style = null,
+}: {
+  position: string;
+  top: string;
+  bottom: string;
+  left: string;
+  right: string;
+  rect: Pick<DOMRect, "top" | "bottom" | "left" | "right" | "height">;
+  style?: string | null;
+}) {
   let styleAttribute = style;
   const attributes = new Set(style === null ? [] : ["style"]);
   const dataset = Object.create(null);
@@ -114,27 +133,27 @@ function createViewportElement({ position, top, bottom, left, right, rect, style
     dataset,
     computedStyle: { position, top, bottom, left, right },
     style: {
-      setProperty(name, value, priority) {
+      setProperty(name: string, value: string, priority: string) {
         styleAttribute = `${styleAttribute ?? ""}${styleAttribute ? "; " : ""}${name}: ${value}${priority ? ` !${priority}` : ""}`;
         attributes.add("style");
       },
     },
-    getAttribute(name) {
+    getAttribute(name: string) {
       return name === "style" ? styleAttribute : null;
     },
-    setAttribute(name, value) {
+    setAttribute(name: string, value: string) {
       if (name === "style") {
         styleAttribute = value;
         attributes.add("style");
       }
     },
-    removeAttribute(name) {
+    removeAttribute(name: string) {
       if (name === "style") {
         styleAttribute = null;
         attributes.delete("style");
       }
     },
-    hasAttribute(name) {
+    hasAttribute(name: string) {
       if (name === "data-page-screenshot-hidden") {
         return dataset.pageScreenshotHidden !== undefined;
       }
@@ -212,14 +231,16 @@ test("handles viewport elements on all edges and restores their styles", () => {
   const previousDocument = globalThis.document;
   const previousWindow = globalThis.window;
   const previousGetComputedStyle = globalThis.getComputedStyle;
-  globalThis.document = {
-    querySelectorAll: (selector) =>
-      selector === "body *"
-        ? elements
-        : elements.filter((element) => element.hasAttribute("data-page-screenshot-hidden")),
-  };
-  globalThis.window = { innerWidth: 1280, innerHeight: 800 };
-  globalThis.getComputedStyle = (element) => element.computedStyle;
+  Object.assign(globalThis, {
+    document: {
+      querySelectorAll: (selector: string) =>
+        selector === "body *"
+          ? elements
+          : elements.filter((element) => element.hasAttribute("data-page-screenshot-hidden")),
+    },
+    window: { innerWidth: 1280, innerHeight: 800 },
+    getComputedStyle: (element: typeof top) => element.computedStyle,
+  });
 
   try {
     setViewportElementsForCapture("first");
@@ -305,7 +326,7 @@ test("enforces canvas dimensions and estimated memory limits", () => {
 test("capture lock permits only one operation until released", () => {
   const lock = new CaptureLock();
   const release = lock.tryAcquire();
-  assert.equal(typeof release, "function");
+  assert.ok(release);
   assert.equal(lock.tryAcquire(), undefined);
   release();
   release();
@@ -330,9 +351,11 @@ test("detects active tab, window, and URL changes", () => {
 });
 
 test("verifies immediately before and after capturing data", async () => {
-  const events = [];
+  const events: string[] = [];
   const result = await captureWithVerification(
-    async () => events.push("verify"),
+    async () => {
+      events.push("verify");
+    },
     async () => {
       events.push("capture");
       return "captured-data";

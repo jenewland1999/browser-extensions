@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { pageUrl } from "../dist/url.js";
+import { pageUrl } from "#built/url.js";
 
 test("assigns distinct shortcuts without overriding macOS underline", async () => {
   const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
@@ -28,7 +28,7 @@ test("handles empty queries and fragment-only routing", () => {
     ["https://example.org/?id=1", "https://example.org/"],
     ["https://example.org/#/?x=y", "https://example.org/#/?x=y"],
     ["https://example.org/", "https://example.org/"],
-  ]) {
+  ] as const) {
     assert.equal(pageUrl(input, false), expected);
     assert.equal(pageUrl(input, true), input);
   }

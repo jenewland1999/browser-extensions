@@ -4,25 +4,33 @@ import test from "node:test";
 
 test("warns about missing commands and resets feedback independently per tab", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const listeners = {};
-  const listen = (name) => ({
-    addListener(fn) {
+  type Tab = { id: number; url?: string };
+  interface Handlers {
+    click: (tab: Tab) => void;
+    command: (command: string, tab: Tab) => void;
+    install: () => Promise<void>;
+    startup: () => Promise<void>;
+    remove: (id: number) => void;
+  }
+  const listeners: Partial<Handlers> = {};
+  const listen = <K extends keyof Handlers>(name: K) => ({
+    addListener(fn: Handlers[K]) {
       listeners[name] = fn;
     },
   });
-  const badges = [];
+  const badges: { tabId?: number; text?: string }[] = [];
   const commands = [
     { name: "copy-url", shortcut: "⌘⇧U" },
     { name: "copy-full-url", shortcut: "" },
   ];
-  const titles = [];
-  globalThis.chrome = {
+  const titles: string[] = [];
+  const mockChrome = {
     action: {
       onClicked: listen("click"),
-      async setBadgeText(details) {
+      async setBadgeText(details: (typeof badges)[number]) {
         badges.push(details);
       },
-      async setTitle({ title }) {
+      async setTitle({ title }: { title: string }) {
         titles.push(title);
       },
     },
@@ -35,26 +43,30 @@ test("warns about missing commands and resets feedback independently per tab", a
     tabs: { onRemoved: listen("remove") },
     runtime: { onInstalled: listen("install"), onStartup: listen("startup") },
   };
-  const writes = [];
+  Object.defineProperty(globalThis, "chrome", { configurable: true, value: mockChrome });
+  const writes: string[] = [];
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
     value: {
-      async writeText(text) {
+      async writeText(text: string) {
         writes.push(text);
       },
     },
   });
   t.after(() => {
-    delete globalThis.chrome;
-    delete navigator.clipboard;
+    Reflect.deleteProperty(globalThis, "chrome");
+    Reflect.deleteProperty(navigator, "clipboard");
   });
-  await import("../dist/background.js");
+  await import("#built/background.js");
+  assert.ok(
+    listeners.install && listeners.startup && listeners.click && listeners.command && commands[1],
+  );
   await listeners.install();
-  assert.equal(badges.at(-1).text, "?");
-  assert.match(titles.at(-1), /copy-full-url.*chrome:\/\/extensions\/shortcuts/);
+  assert.equal(badges.at(-1)?.text, "?");
+  assert.match(titles.at(-1) ?? "", /copy-full-url.*chrome:\/\/extensions\/shortcuts/);
   commands[1].shortcut = "⌘⇧Y";
   await listeners.startup();
-  assert.equal(badges.at(-1).text, "");
+  assert.equal(badges.at(-1)?.text, "");
   const url = "https://example.org/?a=1";
   listeners.click({ id: 1, url });
   listeners.command("copy-full-url", { id: 2, url });

@@ -12,7 +12,7 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
 execFileSync("pnpm", ["exec", "tsc"], { stdio: "inherit" });
 if (spec.extension === "tessera") {
-  await import("../extensions/tessera/scripts/assets.js");
+  await import("../extensions/tessera/scripts/assets.ts");
 }
 for (const file of spec.files) {
   if (

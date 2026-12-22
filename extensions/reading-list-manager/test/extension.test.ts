@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
-import {
-  createBookmarksHtml,
-  createExportFilename,
-  settleWithConcurrency,
-} from "../dist/export.js";
+import { createBookmarksHtml, createExportFilename, settleWithConcurrency } from "#built/export.js";
 
 const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
 
@@ -61,7 +57,7 @@ test("creates a dated export filename", () => {
 test("settles operations with bounded concurrency and progress", async () => {
   let active = 0;
   let maximumActive = 0;
-  const progress = [];
+  const progress: [number, number][] = [];
   const results = await settleWithConcurrency(
     [0, 1, 2, 3, 4],
     2,

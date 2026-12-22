@@ -4,6 +4,12 @@
   "private": true,
   "description": "Copy the current URL with or without its query string.",
   "type": "module",
+  "imports": {
+    "#built/*.js": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
     "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src test",

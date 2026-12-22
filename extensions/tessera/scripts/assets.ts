@@ -5,11 +5,11 @@ const outputDirectory = resolve("dist");
 const licenses = [
   ["@fontsource-variable/geist", "LICENSE-Geist-OFL.txt"],
   ["unicode-emoji-json", "LICENSE-unicode-emoji-json-MIT.txt"],
-];
+] as const;
 const fonts = [
   ["@fontsource-variable/geist", "geist-latin-wght-normal.woff2"],
   ["@fontsource-variable/geist-mono", "geist-mono-latin-wght-normal.woff2"],
-];
+] as const;
 mkdirSync(resolve(outputDirectory, "fonts"), { recursive: true });
 mkdirSync(resolve(outputDirectory, "licenses"), { recursive: true });
 for (const [fontPackage, font] of fonts) {
@@ -25,7 +25,10 @@ for (const [packageName, output] of licenses) {
   );
 }
 
-const emojiGroups = JSON.parse(
+const emojiGroups: {
+  name: string;
+  emojis: { emoji: string; name: string; skin_tone_support?: boolean }[];
+}[] = JSON.parse(
   readFileSync(resolve("node_modules/unicode-emoji-json/data-by-group.json"), "utf8"),
 );
 writeFileSync(

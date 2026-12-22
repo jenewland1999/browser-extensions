@@ -4,6 +4,12 @@
   "private": true,
   "description": "Import, export, and clear Chrome Reading List entries.",
   "type": "module",
+  "imports": {
+    "#built/*.js": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
     "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src test",

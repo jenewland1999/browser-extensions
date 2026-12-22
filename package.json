@@ -10,13 +10,14 @@
     "format:check": "oxfmt --check .",
     "lint": "oxlint scripts tests && turbo run lint",
     "normalize:archives": "node scripts/normalize-archives.ts",
-    "smoke:chromium": "node scripts/smoke-chromium.js",
+    "smoke:chromium": "node scripts/smoke-chromium.ts",
     "test": "turbo run test:unit",
     "test:archives": "node --test tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.tests.json && turbo run typecheck",
     "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm normalize:archives && pnpm test:archives"
   },
   "devDependencies": {
+    "@types/chrome": "0.3.7",
     "@types/node": "26.6.12",
     "fflate": "0.8.3",
     "oxfmt": "0.77.0",

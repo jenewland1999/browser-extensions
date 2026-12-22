@@ -4,6 +4,12 @@
   "private": true,
   "description": "A calm, tile-based Chromium new tab workspace.",
   "type": "module",
+  "imports": {
+    "#built/*.js": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
     "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src scripts test",

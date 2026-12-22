@@ -3,13 +3,18 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 // Run only inside the smoke test's disposable Chrome profile.
-export async function captureListing({ extension, page, path }, socket, command, evaluate) {
+export async function captureListing(
+  { extension, page, path }: { extension: string; page: string | null; path: string },
+  socket: WebSocket,
+  command: typeof import("./smoke-chromium.ts").command,
+  evaluate: typeof import("./smoke-chromium.ts").evaluate,
+) {
   const output = join("release-assets", "listings", extension);
   mkdirSync(output, { recursive: true });
   const icon = readFileSync(join(path, "icons/icon-128.png"));
   writeFileSync(join(output, "icon.png"), icon);
-  const run = (expression) => evaluate(socket, expression);
-  async function resize(width, height) {
+  const run = (expression: string) => evaluate(socket, expression);
+  async function resize(width: number, height: number) {
     await command(socket, "Emulation.setDeviceMetricsOverride", {
       width,
       height,
@@ -19,7 +24,7 @@ export async function captureListing({ extension, page, path }, socket, command,
     await run("document.fonts.ready.then(()=>true)");
     await wait(350);
   }
-  async function screenshot(file) {
+  async function screenshot(file: string) {
     const { data } = await command(socket, "Page.captureScreenshot", {
       format: "png",
       fromSurface: true,

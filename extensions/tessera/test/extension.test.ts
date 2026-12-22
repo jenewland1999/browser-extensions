@@ -13,8 +13,13 @@ import {
   normalizeImageDataUrl,
   parseImport,
   THEMES,
-} from "../dist/model.js";
+} from "#built/model.js";
 
+function firstLink(imported: ReturnType<typeof parseImport>) {
+  const node = imported.sections[0]?.children[0];
+  assert.ok(node?.type === "link");
+  return node;
+}
 const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
 
 test("build emits loadable new tab extension", async () => {
@@ -49,7 +54,9 @@ test("registers packaged extension icons", () => {
 });
 
 test("bundles full categorized Unicode emoji data", async () => {
-  const groups = JSON.parse(await readFile("dist/emoji-data.json", "utf8"));
+  const groups: { emojis: [string, string, number][] }[] = JSON.parse(
+    await readFile("dist/emoji-data.json", "utf8"),
+  );
   assert.equal(groups.length, 9);
   assert.ok(groups.reduce((count, group) => count + group.emojis.length, 0) >= 1900);
   assert.ok(groups.some((group) => group.emojis.some(([emoji]) => emoji === "🫶")));
@@ -76,9 +83,7 @@ test("new tab exposes theme and background choices", async () => {
   }
   for (const pattern of BACKGROUND_PATTERNS) {
     assert.match(html, new RegExp(`value="${pattern}"`));
-    if (pattern !== "plain") {
-      assert.match(css, new RegExp(`data-background-pattern="${pattern}"`));
-    }
+    assert.match(css, new RegExp(`data-background-pattern="${pattern}"`));
   }
   assert.doesNotMatch(html, /value="offset-bricks"/);
   assert.doesNotMatch(html, /value="ripples"/);
@@ -143,7 +148,7 @@ test("imports Structured Start Tab nested panels", () => {
   assert.equal(imported.sections[0]?.grow, 4);
   assert.equal(imported.sections[0]?.children[1]?.type, "section");
   assert.equal(imported.sections[0]?.children[1]?.name, "Repos");
-  assert.equal(imported.sections[0]?.children[0]?.openMode, "current");
+  assert.equal(firstLink(imported).openMode, "current");
   assert.equal(imported.itemGap, 0);
   assert.equal(imported.pagePadding, 18);
 });
@@ -197,12 +202,12 @@ test("normalizes new appearance and link settings", () => {
   assert.equal(imported.inspectorMode, "docked");
   assert.equal(imported.inspectorSide, "left");
   assert.equal(imported.showItemCounts, false);
-  assert.equal(imported.sections[0]?.children[0]?.openMode, "window");
+  assert.equal(firstLink(imported).openMode, "window");
   assert.equal(imported.sections[0]?.children[0]?.color, "fuchsia");
-  assert.equal(imported.sections[0]?.children[0]?.faviconBackgroundLight, true);
-  assert.equal(imported.sections[0]?.children[0]?.faviconBackgroundDark, true);
-  assert.equal(imported.sections[0]?.children[0]?.faviconPadding, 6);
-  assert.equal(imported.sections[0]?.children[0]?.faviconRadius, 50);
+  assert.equal(firstLink(imported).faviconBackgroundLight, true);
+  assert.equal(firstLink(imported).faviconBackgroundDark, true);
+  assert.equal(firstLink(imported).faviconPadding, 6);
+  assert.equal(firstLink(imported).faviconRadius, 50);
 });
 
 test("bounds space shares", () => {
@@ -301,7 +306,7 @@ test("preserves duplicate modification state", () => {
       },
     ],
   });
-  assert.equal(imported.sections[0]?.children[0]?.unmodifiedDuplicate, true);
+  assert.equal(firstLink(imported).unmodifiedDuplicate, true);
 });
 
 test("accent controls show swatches and preview choices", async () => {
@@ -446,8 +451,8 @@ test("favicon backgrounds are independent by colour scheme", () => {
       },
     ],
   });
-  assert.equal(imported.sections[0]?.children[0]?.faviconBackgroundLight, true);
-  assert.equal(imported.sections[0]?.children[0]?.faviconBackgroundDark, false);
+  assert.equal(firstLink(imported).faviconBackgroundLight, true);
+  assert.equal(firstLink(imported).faviconBackgroundDark, false);
 });
 
 test("collapsed sections do not retain an empty content area", async () => {
@@ -749,7 +754,7 @@ test("rejects hostile and malformed imported image data", () => {
       ],
     });
     assert.equal(imported.backgroundImage, "");
-    assert.equal(imported.sections[0]?.children[0]?.icon, "");
+    assert.equal(firstLink(imported).icon, "");
   }
 });
 
@@ -763,7 +768,7 @@ test("canonicalizes valid image data and enforces persisted URL boundaries", () 
     "data:image/svg+xml;charset=utf-8," +
     encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>');
   assert.equal(
-    decodeURIComponent(normalizeImageDataUrl(svg, 10_000).split(",")[1]),
+    decodeURIComponent(normalizeImageDataUrl(svg, 10_000).split(",")[1] ?? ""),
     '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>',
   );
 });
@@ -809,7 +814,7 @@ test("enhanced selects use one document listener and clean detached lists", asyn
 });
 
 test("limits imported nesting depth", () => {
-  let nested = { type: "link", ident: "leaf", name: "Leaf", url: "https://example.com" };
+  let nested: unknown = { type: "link", ident: "leaf", name: "Leaf", url: "https://example.com" };
   for (let depth = 0; depth < MAX_DEPTH + 4; depth += 1) {
     nested = { type: "sst-panel", ident: `s-${depth}`, header: `S ${depth}`, content: [nested] };
   }

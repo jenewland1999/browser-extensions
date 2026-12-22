@@ -5,15 +5,15 @@ import {
   assertStorageFits,
   PersistenceCoordinator,
   serializedStorageBytes,
-} from "../dist/persistence.js";
+} from "#built/persistence.js";
 
 function harness(initial = { revision: 0, data: "initial" }) {
   let stored = initial;
   let failWrites = 0;
   let clears = 0;
-  const writes = [];
-  const applied = [];
-  const errors = [];
+  const writes: (typeof initial)[] = [];
+  const applied: { revision: number; data: string }[] = [];
+  const errors: unknown[] = [];
   let conflicts = 0;
   const coordinator = new PersistenceCoordinator({
     revision: initial.revision,
@@ -48,7 +48,7 @@ function harness(initial = { revision: 0, data: "initial" }) {
     get clears() {
       return clears;
     },
-    setStored(value) {
+    setStored(value: typeof initial) {
       stored = value;
     },
     failNextWrite() {
@@ -75,16 +75,14 @@ test("a failed write reports its error and later saves still run", async () => {
   await assert.doesNotReject(state.coordinator.save("succeeds"));
 
   assert.equal(state.errors.length, 1);
+  assert.ok(state.errors[0] instanceof Error);
   assert.match(state.errors[0].message, /write failed/);
   assert.deepEqual(state.writes, [{ revision: 1, data: "succeeds" }]);
 });
 
 test("pending saves apply only the newest deferred external event", async () => {
-  let releaseLock;
-  const lockGate = new Promise((resolve) => {
-    releaseLock = resolve;
-  });
-  const applied = [];
+  const { promise: lockGate, resolve: releaseLock } = Promise.withResolvers<void>();
+  const applied: { revision: number; data: string }[] = [];
   let stored = { revision: 0, data: "initial" };
   const coordinator = new PersistenceCoordinator({
     revision: 0,
@@ -99,7 +97,9 @@ test("pending saves apply only the newest deferred external event", async () => 
     },
     applyExternal: (value) => applied.push(value),
     reportConflict: () => {},
-    reportError: assert.fail,
+    reportError: (error) => {
+      throw error;
+    },
   });
 
   const save = coordinator.save("local");
@@ -113,17 +113,16 @@ test("pending saves apply only the newest deferred external event", async () => 
 });
 
 test("reset invalidates queued and intervening saves before clearing", async () => {
-  let releaseLock;
-  const lockGate = new Promise((resolve) => {
-    releaseLock = resolve;
-  });
+  const { promise: lockGate, resolve: releaseLock } = Promise.withResolvers<void>();
   let firstLock = true;
   let clears = 0;
   const state = harness();
   state.coordinator = new PersistenceCoordinator({
     revision: 0,
     read: async () => ({ revision: 0, data: "initial" }),
-    write: async (value) => state.writes.push(value),
+    write: async (value) => {
+      state.writes.push(value);
+    },
     clear: async () => {
       clears += 1;
     },
@@ -149,6 +148,7 @@ test("reset invalidates queued and intervening saves before clearing", async () 
   assert.deepEqual(state.writes, []);
   assert.equal(clears, 1);
   assert.equal(state.errors.length, 1);
+  assert.ok(state.errors[0] instanceof Error);
   assert.match(state.errors[0].message, /being reset/);
 });
 

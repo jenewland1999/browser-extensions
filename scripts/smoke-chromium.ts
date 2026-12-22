@@ -1,7 +1,7 @@
-import { checkBrowser } from "./check-browser.js";
+import { checkBrowser } from "./check-browser.ts";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { captureListing } from "./store-images.js";
+import { captureListing } from "./store-images.ts";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -9,16 +9,16 @@ import { basename, join, resolve } from "node:path";
 import { archives } from "./archive-spec.ts";
 
 const executableCandidates = [
-  process.env.CHROME_PATH,
+  process.env["CHROME_PATH"],
   process.platform === "darwin" &&
     "/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
   process.platform === "darwin" && "/Applications/Chromium.app/Contents/MacOS/Chromium",
   "chrome-for-testing",
   "chromium",
   "chromium-browser",
-].filter(Boolean);
+].filter((item): item is string => typeof item === "string" && item.length > 0);
 
-function extensionId(path) {
+function extensionId(path: string) {
   return [...createHash("sha256").update(path).digest().subarray(0, 16)]
     .flatMap((byte) => [
       String.fromCharCode(97 + (byte >> 4)),
@@ -27,11 +27,11 @@ function extensionId(path) {
     .join("");
 }
 
-function wait(milliseconds) {
+function wait(milliseconds: number) {
   return new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds));
 }
 
-async function waitForFile(path, processHandle) {
+async function waitForFile(path: string, processHandle: import("node:child_process").ChildProcess) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (processHandle.exitCode !== null) {
       throw new Error(`Chromium exited with code ${processHandle.exitCode}.`);
@@ -40,7 +40,7 @@ async function waitForFile(path, processHandle) {
     try {
       return readFileSync(path, "utf8");
     } catch (error) {
-      if (error.code !== "ENOENT") {
+      if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") {
         throw error;
       }
     }
@@ -49,7 +49,7 @@ async function waitForFile(path, processHandle) {
   throw new Error("Timed out waiting for Chromium's DevTools endpoint.");
 }
 
-async function evaluate(url, expression) {
+export async function evaluate(url: string | WebSocket, expression: string): Promise<unknown> {
   const result = await command(url, "Runtime.evaluate", {
     expression,
     awaitPromise: true,
@@ -61,7 +61,7 @@ async function evaluate(url, expression) {
   return result.result.value;
 }
 
-async function connect(webSocketUrl) {
+async function connect(webSocketUrl: string) {
   const socket = new WebSocket(webSocketUrl);
   await new Promise((resolvePromise, reject) => {
     socket.addEventListener("open", resolvePromise, { once: true });
@@ -70,7 +70,23 @@ async function connect(webSocketUrl) {
 
   return socket;
 }
-async function command(target, method, params) {
+interface Results {
+  "Page.captureScreenshot": { data: string };
+  "Page.reload": unknown;
+  "Emulation.setDeviceMetricsOverride": unknown;
+  "Accessibility.getFullAXTree": {
+    nodes: { ignored: boolean; role?: { value: string }; name?: { value: string } }[];
+  };
+  "Runtime.evaluate": {
+    exceptionDetails?: { exception?: { description?: string }; text: string };
+    result: { value: unknown };
+  };
+}
+export async function command<M extends keyof Results>(
+  target: string | WebSocket,
+  method: M,
+  params: Record<string, unknown>,
+): Promise<Results[M]> {
   const socket = typeof target === "string" ? await connect(target) : target;
   try {
     socket.send(
@@ -80,7 +96,7 @@ async function command(target, method, params) {
         params,
       }),
     );
-    return await new Promise((resolvePromise, reject) => {
+    return await new Promise<Results[M]>((resolvePromise, reject) => {
       const timeout = setTimeout(() => reject(new Error("DevTools evaluation timed out.")), 10_000);
       socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
@@ -148,7 +164,7 @@ arguments_.push("about:blank");
 
 const browser = spawn(executable, arguments_, { stdio: ["ignore", "ignore", "pipe"] });
 let standardError = "";
-const collectStandardError = (chunk) => (standardError += chunk);
+const collectStandardError = (chunk: Buffer) => (standardError += chunk);
 const browserClosed = new Promise((resolvePromise) => browser.once("close", resolvePromise));
 browser.stderr.on("data", collectStandardError);
 
@@ -171,14 +187,18 @@ try {
     if (!response.ok) {
       throw new Error(`Could not open ${url}: HTTP ${response.status}.`);
     }
-    const target = await response.json();
+    const target: { webSocketDebuggerUrl: string } = await response.json();
 
-    let state;
+    let state: { id: unknown; ready: unknown } | undefined;
     for (let attempt = 0; attempt < 100 && !state?.ready; attempt += 1) {
-      state = await evaluate(
+      const result = await evaluate(
         target.webSocketDebuggerUrl,
         "({ id: globalThis.chrome?.runtime?.id, ready: document.documentElement?.dataset.extensionReady === 'true' })",
       );
+      if (!result || typeof result !== "object" || !("ready" in result) || !("id" in result)) {
+        throw Error("Invalid startup response");
+      }
+      state = result;
       if (state?.id !== extension.id || !state.ready) {
         await wait(100);
       }
@@ -207,7 +227,9 @@ try {
     extensions.filter(({ background }) => background).map(({ id }) => id),
   );
   for (let attempt = 0; attempt < 50 && backgroundIds.size > 0; attempt += 1) {
-    const targets = await fetch(`${origin}/json/list`).then((response) => response.json());
+    const targets: { type: string; url: string }[] = await fetch(`${origin}/json/list`).then(
+      (response) => response.json(),
+    );
     for (const target of targets) {
       if (target.type !== "service_worker") {
         continue;
@@ -225,7 +247,7 @@ try {
     throw new Error(`Background service workers did not start: ${[...backgroundIds].join(", ")}.`);
   }
 } catch (error) {
-  if (standardError) {
+  if (standardError && error instanceof Error) {
     error.message += `\nChromium stderr:\n${standardError}`;
   }
   throw error;

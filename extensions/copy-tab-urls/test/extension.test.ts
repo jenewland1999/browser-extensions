@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { copyTabUrls } from "../dist/copy.js";
+import { copyTabUrls } from "#built/copy.js";
 
 test("uses a toolbar popup with only tab and clipboard write permissions", async () => {
   const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
@@ -15,7 +15,7 @@ test("uses a toolbar popup with only tab and clipboard write permissions", async
 test("copies only the current window in tab order, including duplicate and internal URLs", async (t) => {
   const url = "https://example.org/?q=a%20b&c=1#section";
   const tabs = {
-    async query(options) {
+    async query(options: { currentWindow: true }) {
       assert.deepEqual(options, { currentWindow: true });
       return [
         { index: 2, url },
@@ -24,10 +24,10 @@ test("copies only the current window in tab order, including duplicate and inter
       ];
     },
   };
-  const writeText = t.mock.fn();
+  const writeText = t.mock.fn(async (_text: string) => {});
   assert.deepEqual(await copyTabUrls(tabs, { writeText }), { copied: 3, skipped: 0 });
   assert.equal(writeText.mock.callCount(), 1);
-  assert.deepEqual(writeText.mock.calls[0].arguments, [`${url}\nchrome://settings/\n${url}`]);
+  assert.deepEqual(writeText.mock.calls[0]?.arguments, [`${url}\nchrome://settings/\n${url}`]);
 });
 
 test("uses pending destinations and skips unavailable URLs without blank lines", async (t) => {
@@ -39,15 +39,15 @@ test("uses pending destinations and skips unavailable URLs without blank lines",
       { index: 3, pendingUrl: "https://example.net/" },
     ],
   };
-  const writeText = t.mock.fn();
+  const writeText = t.mock.fn(async (_text: string) => {});
   assert.deepEqual(await copyTabUrls(tabs, { writeText }), { copied: 2, skipped: 2 });
-  assert.deepEqual(writeText.mock.calls[0].arguments, [
+  assert.deepEqual(writeText.mock.calls[0]?.arguments, [
     "https://example.org/\nhttps://example.net/",
   ]);
 });
 
 test("leaves the clipboard untouched when no URLs are available", async (t) => {
-  const writeText = t.mock.fn();
+  const writeText = t.mock.fn(async (_text: string) => {});
   for (const tabs of [[], [{ index: 0 }]]) {
     assert.deepEqual(await copyTabUrls({ query: async () => tabs }, { writeText }), {
       copied: 0,

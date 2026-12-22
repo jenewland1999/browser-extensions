@@ -2,17 +2,18 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { escapeOmniboxText, getOmniboxUrl, getRedirectUrl } from "../dist/redirect.js";
+import { escapeOmniboxText, getOmniboxUrl, getRedirectUrl } from "#built/redirect.js";
 import {
   DEFAULT_SETTINGS,
   normalizeSettings,
   isSettings,
   RULESET_IDS,
   saveSettings,
-} from "../dist/settings.js";
+} from "#built/settings.js";
 
 const manifest = JSON.parse(await readFile("dist/manifest.json", "utf8"));
-const ruleResources = manifest.declarative_net_request.rule_resources;
+const ruleResources: { id: string; enabled: boolean; path: string }[] =
+  manifest.declarative_net_request.rule_resources;
 const rules = await Promise.all(
   ruleResources.map(async ({ path }) => JSON.parse(await readFile(`dist/${path}`, "utf8"))),
 );
@@ -68,7 +69,7 @@ test("redirects supported routes and preserves URL components", () => {
     ["http://npmjs.com/search?q=web components", "https://npmx.dev/search?q=web%20components"],
     ["https://npmjs.com/~sindresorhus", "https://npmx.dev/~sindresorhus"],
     ["https://npmjs.com/org/npm", "https://npmx.dev/org/npm"],
-  ]) {
+  ] as const) {
     assert.equal(getRedirectUrl(source, { ...DEFAULT_SETTINGS, enabled: true }), destination);
   }
 });
@@ -105,16 +106,16 @@ test("respects master and route switches", () => {
   assert.equal(normalizeSettings({ enabled: "yes" }).enabled, false);
 });
 
-test("restores storage and rulesets when saving fails", async () => {
+test("restores storage and rulesets when saving fails", async (t) => {
   const previousSettings = { ...DEFAULT_SETTINGS, enabled: true, search: false };
   const nextSettings = { ...previousSettings, packages: false };
   let storedSettings = previousSettings;
   let failNextStorageWrite = true;
-  const rulesetUpdates = [];
-  const storageWrites = [];
-  globalThis.chrome = {
+  const rulesetUpdates: chrome.declarativeNetRequest.UpdateRulesetOptions[] = [];
+  const storageWrites: (typeof previousSettings)[] = [];
+  const mockChrome = {
     declarativeNetRequest: {
-      async updateEnabledRulesets(update) {
+      async updateEnabledRulesets(update: chrome.declarativeNetRequest.UpdateRulesetOptions) {
         rulesetUpdates.push(update);
       },
     },
@@ -123,7 +124,7 @@ test("restores storage and rulesets when saving fails", async () => {
         async get() {
           return { settings: storedSettings };
         },
-        async set({ settings }) {
+        async set({ settings }: { settings: typeof previousSettings }) {
           storageWrites.push(settings);
           if (failNextStorageWrite) {
             failNextStorageWrite = false;
@@ -135,6 +136,10 @@ test("restores storage and rulesets when saving fails", async () => {
     },
   };
 
+  Object.defineProperty(globalThis, "chrome", { configurable: true, value: mockChrome });
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, "chrome");
+  });
   await assert.rejects(() => saveSettings(nextSettings), /storage unavailable/);
   assert.deepEqual(storedSettings, previousSettings);
   assert.deepEqual(storageWrites, [nextSettings, previousSettings]);
