@@ -184,7 +184,18 @@ export async function screenshotLimits() {
   for (const value of ["jpeg", "webp", "png"]) {
     format.value = value;
     format.dispatchEvent(new Event("change"));
-    if (document.querySelector<HTMLInputElement>("#quality")!.disabled !== (value === "png")) {
+    const quality = document.querySelector<HTMLInputElement>("#quality")!;
+    for (let i = 0; i < 100; i++) {
+      const stored = await chrome.storage.local.get("format");
+      if (stored["format"] === value && quality.disabled === (value === "png")) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    if (
+      quality.disabled !== (value === "png") ||
+      (await chrome.storage.local.get("format"))["format"] !== value
+    ) {
       throw Error("Incorrect quality control for " + value);
     }
   }

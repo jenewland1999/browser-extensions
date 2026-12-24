@@ -169,6 +169,7 @@ arguments_.push("about:blank");
 
 const browser = spawn(executable, arguments_, { stdio: ["ignore", "ignore", "pipe"] });
 let verifySnapshot = false;
+const failures: Error[] = [];
 let standardError = "";
 const collectStandardError = (chunk: Buffer) => (standardError += chunk);
 const browserClosed = new Promise((resolvePromise) => browser.once("close", resolvePromise));
@@ -225,6 +226,9 @@ try {
         ) {
           await captureListing(extension, socket, command, evaluate);
         }
+      } catch (error) {
+        failures.push(new Error(extension.extension + " browser checks failed", { cause: error }));
+        continue;
       } finally {
         socket.close();
       }
@@ -297,9 +301,14 @@ try {
       );
       console.log("Verified saved group order against Chrome's LevelDB snapshot.");
     }
+  } catch (error) {
+    failures.push(new Error("Saved group snapshot failed", { cause: error }));
   } finally {
     rmSync(profileDirectory, { force: true, maxRetries: 10, recursive: true, retryDelay: 100 });
   }
 }
 
+if (failures.length) {
+  throw new AggregateError(failures, "Browser scenarios failed");
+}
 console.log(`Smoke-tested ${archives.length} unpacked extensions with ${basename(executable)}.`);
