@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "ServiceNow Advanced Service View",
-  "description": "Open ServiceNow application services in the advanced view.",
+  "name": "Advanced Service View for ServiceNow CMDB",
+  "description": "Open supported application service records in advanced view on one HTTPS instance you choose.",
   "version": "1.0.0",
   "icons": {
     "16": "icons/icon-16.png",

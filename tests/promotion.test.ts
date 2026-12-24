@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
-import { candidateTag, selection, eligible, planItem, changelog } from "../scripts/promotion.ts";
+import {
+  candidateTag,
+  storeItems,
+  selection,
+  eligible,
+  planItem,
+  changelog,
+} from "../scripts/promotion.ts";
 
 test("selection restricts the release surface", () => {
   assert.deepEqual(selection("changed"), eligible);
@@ -14,7 +21,7 @@ test("selection restricts the release surface", () => {
     "selected",
     "unknown",
     "tessera,copy-tab-urls",
-    "servicenow-advanced-service-view",
+    "unknown-package",
     null,
     true,
   ]) {
@@ -30,6 +37,31 @@ test("selection restricts the release surface", () => {
   );
   assert.ok(scope.includes("default: changed"));
   assert.doesNotMatch(scope, /type: (boolean|string)/);
+});
+test("only the seven Store extensions reach Google in bulk and individual releases", () => {
+  const githubOnly = { slug: "servicenow-advanced-service-view" };
+  assert.deepEqual(selection(githubOnly.slug), [githubOnly.slug]);
+  assert.deepEqual(storeItems([githubOnly, { slug: "unknown" }]), []);
+  for (const mode of ["all", "changed"]) {
+    const items = selection(mode).map((slug) => ({ slug }));
+    assert.ok(items.some((item) => item.slug === githubOnly.slug));
+    assert.deepEqual(
+      storeItems(items).map((item) => item.slug),
+      [
+        "copy-tab-urls",
+        "copy-page-url",
+        "npmjs-to-npmx",
+        "page-screenshot",
+        "reading-list-manager",
+        "export-saved-groups",
+        "tessera",
+      ],
+    );
+  }
+  const submit =
+    readFileSync(".github/workflows/release.yml", "utf8").split("  submit:\n")[1] ?? "";
+  assert.match(submit, /fromJSON\(needs\.plan\.outputs\.store_items\)/);
+  assert.doesNotMatch(submit, /needs\.plan\.outputs\.items/);
 });
 test("requires exactly one canary at the dispatch commit", () => {
   const tag = "v1.4.0-canary.47";

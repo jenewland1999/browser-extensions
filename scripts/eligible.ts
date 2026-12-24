@@ -1,4 +1,4 @@
-export const eligible = [
+export const storeEligible = [
   "copy-tab-urls",
   "copy-page-url",
   "npmjs-to-npmx",
@@ -7,3 +7,5 @@ export const eligible = [
   "export-saved-groups",
   "tessera",
 ];
+
+export const eligible = [...storeEligible, "servicenow-advanced-service-view"];

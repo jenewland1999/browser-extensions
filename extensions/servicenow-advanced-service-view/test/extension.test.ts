@@ -196,3 +196,11 @@ test("replaces grants, clears revoked settings and rolls back a failed registrat
   assert.equal(registrations.length, 0);
   assert.equal(await save(null), true);
 });
+
+test("published metadata and popup use the independent product name", () => {
+  const manifest = JSON.parse(readFileSync("dist/manifest.json", "utf8"));
+  const popup = readFileSync("dist/popup.html", "utf8");
+  assert.equal(manifest.name, "Advanced Service View for ServiceNow CMDB");
+  assert.match(popup, /<title>Advanced Service View for ServiceNow CMDB<\/title>/);
+  assert.match(popup, /not affiliated with ServiceNow/);
+});

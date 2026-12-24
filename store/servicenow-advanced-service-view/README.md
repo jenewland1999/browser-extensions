@@ -1,7 +1,10 @@
-# ServiceNow Advanced Service View
+# Advanced Service View for ServiceNow CMDB
 
-**Canary only. Excluded from promotion, production previews and Chrome Web Store delivery.**
+## GitHub-only release
 
-The generic extension requests a single HTTPS host after user interaction. The optional HTTPS pattern accommodates custom hostnames. Scripting supports automatic link and history handling. Dynamic redirect rules use the permitted site, and storage retains local preferences. Page URLs and record identifiers may be sensitive. See [setup and data handling](../../extensions/servicenow-advanced-service-view/).
+No Chrome Web Store listing, reviewer account or Google credentials are required. Do not configure a Store environment for this extension. GitHub release assets are public. Keep instance settings, test records and screenshots private.
 
-Before considering an unlisted submission, verify an authorised non-production instance, review branding and supply a reviewer-accessible demonstration. Check grant refusal, enablement, host replacement, reset, main-frame navigation, same-document history, Back, modified clicks, frames and refresh. Confirm no effect on unrelated sites and no retained grant after reset. Do not share private credentials or records in this repository.
+1. Follow the [installation guide](../../extensions/servicenow-advanced-service-view/) with the canary ZIP in a clean Chrome profile.
+2. On an authorised instance, check that redirects start disabled. Enable them, verify a supported record opens in advanced view with its identifier intact and check unrelated pages are unaffected. Test each optional switch separately.
+3. Select **Disable and forget**, reload the tabs and check that the site grant is gone and redirects stop. These live checks require access to a compatible instance.
+4. Follow the [stable release guide](../../README.md#independent-production-releases). Select `servicenow-advanced-service-view` and `github-only`. Review the dry run before approving a release. Updates require manual installation.

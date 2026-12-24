@@ -1,7 +1,8 @@
-# ServiceNow Advanced Service View changelog
+# Advanced Service View for ServiceNow CMDB changelog
 
-## Unreleased
+## 1.4.0
 
+- Rename the extension to Advanced Service View for ServiceNow CMDB.
 - Start disabled. Choose an HTTPS origin and grant access on demand.
 - Control link rewriting and history navigation separately. Remove settings and site access from the popup.
 

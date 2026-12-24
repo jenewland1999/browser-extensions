@@ -17,16 +17,17 @@ on:
             reading-list-manager,
             export-saved-groups,
             tessera,
+            servicenow-advanced-service-view,
           ]
         default: changed
         required: true
       delivery:
-        description: Chrome Web Store action after GitHub publication
+        description: Chrome Web Store action (Advanced Service View is GitHub-only)
         type: choice
         required: true
         options: [github-only, staged-review, publish-after-review]
       confirmed_unlisted:
-        description: I verified every selected item ID and its Unlisted visibility in the dashboard
+        description: I verified each selected Store item ID and its Unlisted visibility in the dashboard
         type: boolean
         default: false
       dry_run:
@@ -47,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       items: ${{ steps.plan.outputs.items }}
+      store_items: ${{ steps.plan.outputs.store_items }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -112,12 +114,12 @@ jobs:
 
   submit:
     needs: [plan, publish]
-    if: inputs.delivery != 'github-only' && inputs.confirmed_unlisted && !inputs.dry_run && needs.plan.outputs.items != '[]'
+    if: inputs.delivery != 'github-only' && inputs.confirmed_unlisted && !inputs.dry_run && needs.plan.outputs.store_items != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(needs.plan.outputs.items) }}
+        item: ${{ fromJSON(needs.plan.outputs.store_items) }}
     environment: cws-${{ matrix.item.slug }}
     name: ${{ inputs.delivery }} · ${{ matrix.item.tag }}
     steps:

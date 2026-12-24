@@ -5,16 +5,16 @@ Turborepo.
 
 ## Extensions
 
-| Extension                                                                       | Description                                             |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [ServiceNow Advanced Service View](extensions/servicenow-advanced-service-view) | Configure one HTTPS instance. Canary only.              |
-| [Copy Tab URLs](extensions/copy-tab-urls)                                       | Copy the current window’s tab URLs, one per line.       |
-| [npmjs to npmx](extensions/npmjs-to-npmx)                                       | Redirect compatible npmjs.com pages to npmx.dev.        |
-| [Page Screenshot](extensions/page-screenshot)                                   | Capture viewport and full-page screenshots.             |
-| [Copy Page URL](extensions/copy-page-url)                                       | Copy the current URL with or without its query string.  |
-| [Reading List Manager](extensions/reading-list-manager)                         | Import, export, and clear Chrome Reading List entries.  |
-| [Export Saved Groups](extensions/export-saved-groups)                           | Export saved tab groups from a local Chromium snapshot. |
-| [Tessera](extensions/tessera)                                                   | Build a nested, local-only new tab workspace.           |
+| Extension                                                                                | Description                                                                   |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Advanced Service View for ServiceNow CMDB](extensions/servicenow-advanced-service-view) | Open application service records in advanced view on one configured instance. |
+| [Copy Tab URLs](extensions/copy-tab-urls)                                                | Copy the current window’s tab URLs, one per line.                             |
+| [npmjs to npmx](extensions/npmjs-to-npmx)                                                | Redirect compatible npmjs.com pages to npmx.dev.                              |
+| [Page Screenshot](extensions/page-screenshot)                                            | Capture viewport and full-page screenshots.                                   |
+| [Copy Page URL](extensions/copy-page-url)                                                | Copy the current URL with or without its query string.                        |
+| [Reading List Manager](extensions/reading-list-manager)                                  | Import, export, and clear Chrome Reading List entries.                        |
+| [Export Saved Groups](extensions/export-saved-groups)                                    | Export saved tab groups from a local Chromium snapshot.                       |
+| [Tessera](extensions/tessera)                                                            | Build a nested, local-only new tab workspace.                                 |
 
 ## Requirements
 
@@ -70,19 +70,19 @@ flowchart TD
   C -->|Yes| D["Report plan and stop"]
   C -->|No| E["Approve each GitHub release"]
   E --> F["Publish independent tag, ZIP and changelog"]
-  F --> G{"Store delivery selected and Unlisted confirmed?"}
+  F --> G{"Store eligible, delivery selected and Unlisted confirmed?"}
   G -->|No| H["Finish on GitHub"]
   G -->|Yes| I["Approve store job and verify release ZIP"]
   I --> J["Submit for Google review"]
 ```
 
-See the [unlisted publication guide and eight readiness reports](store/README.md) for setup and the two optional store delivery modes. GitHub-only is the default.
+See the [unlisted publication guide and eight readiness reports](store/README.md) for setup and the two optional store delivery modes. GitHub-only is the default. Advanced Service View for ServiceNow CMDB always stops at GitHub. The other seven extensions, including Tessera, are restricted to **Unlisted** distribution when using the Chrome Web Store.
 
 Each eligible extension owns a CHANGELOG.md. Its newest numeric heading is the proposed production version. Previous sections document repository history, including the former shared release tags. The first independent release starts at 1.4.0. Add release notes and bump only the affected headings in a reviewed PR. Use a patch for fixes, a minor for features and a major for incompatible changes. This single version source avoids generated commits to main. A new version only becomes a release once its tag is published.
 
 1. After the merge, inspect the successful Test run and canary artefacts. Use a canary produced after the new naming, packaging and changelog changes landed.
 2. Run **Stable release** on main once the canary for the current main commit succeeds. The workflow pins the exact dispatch commit and refuses a missing or ambiguous canary. Leave dry run enabled first. The plan verifies the immutable prerelease, commit ancestry and asset digests. It repackages the downloaded ZIPs, changing only the manifest version fields. It never executes candidate code or builds a moving main checkout as the release payload.
-3. Choose **changed** to compare the shipped files after normalising versions. An extension without an independent release is included on its first run. **Changed** is the default. For a first release, pick one extension from the scope dropdown. ServiceNow is canary only. Choose **all** to force every eligible extension. Forced new releases require higher versions even for identical code.
+3. Choose **changed** to compare the shipped files after normalising versions. An extension without an independent release is included on its first run. **Changed** is the default. For a first release, pick one extension from the scope dropdown. Choose **all** to force every eligible extension. Forced new releases require higher versions even for identical code.
 4. Review the workflow summary, ZIP checksums and notes. To publish, rerun with dry run disabled. Protect the github-ga environment with main-only deployment rules and required reviewers. Set GA_RELEASE_ENABLED=true there only after protection is active. Approve the listed releases individually. Check branch protection and disable environment bypass.
 5. Each publication creates an immutable tag such as tessera@1.4.0 at the candidate SHA and a GitHub Release with one ZIP, SHA256SUMS and its full changelog. The shared repository latest link is not advanced. The release summary uses the newest changelog section.
 

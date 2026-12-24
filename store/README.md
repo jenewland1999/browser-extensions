@@ -2,18 +2,20 @@
 
 Updated 24 December 2026 for configurable site access and the release scope dropdown. Originally reviewed against [20572db](https://github.com/jenewland1999/browser-extensions/commit/20572db4d9237cd5acc04755f64abf084c28ea5e) on 15 December 2026 and updated on 16 December for independent promotion. This is a source and package review. Google decides acceptance. No item is approved for publication by this document.
 
-| Report, listing and review steps                                      | Decision before manual checks                                    |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [ServiceNow Advanced Service View](servicenow-advanced-service-view/) | Canary only. Needs authorised testing and branding review.       |
-| [Copy Tab URLs](copy-tab-urls/)                                       | Candidate. Verify clipboard focus and window isolation.          |
-| [Copy Page URL](copy-page-url/)                                       | Candidate. Check shortcut conflicts and fallback copying.        |
-| [npmjs to npmx](npmjs-to-npmx/)                                       | Conditional on route tests and branding review.                  |
-| [Page Screenshot](page-screenshot/)                                   | Candidate. Check output and cancellation on changing pages.      |
-| [Reading List Manager](reading-list-manager/)                         | Candidate. Verify a disposable backup and restore.               |
-| [Export Saved Groups](export-saved-groups/)                           | Hold until tested against a current private disposable snapshot. |
-| [Tessera](tessera/)                                                   | Candidate. Check keyboard workflows, quotas and attribution.     |
+| Report, listing and review steps                                               | Decision before manual checks                                    |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [Advanced Service View for ServiceNow CMDB](servicenow-advanced-service-view/) | GitHub-only GA. Test on an authorised instance before release.   |
+| [Copy Tab URLs](copy-tab-urls/)                                                | Candidate. Verify clipboard focus and window isolation.          |
+| [Copy Page URL](copy-page-url/)                                                | Candidate. Check shortcut conflicts and fallback copying.        |
+| [npmjs to npmx](npmjs-to-npmx/)                                                | Conditional on route tests and branding review.                  |
+| [Page Screenshot](page-screenshot/)                                            | Candidate. Check output and cancellation on changing pages.      |
+| [Reading List Manager](reading-list-manager/)                                  | Candidate. Verify a disposable backup and restore.               |
+| [Export Saved Groups](export-saved-groups/)                                    | Hold until tested against a current private disposable snapshot. |
+| [Tessera](tessera/)                                                            | Candidate. Check keyboard workflows, quotas and attribution.     |
 
 ## Manual submission pack
+
+The **changed** and **all** scopes can release all eight extensions on GitHub. Only seven enter the Store handoff and submission jobs. Advanced Service View is excluded from both. Keep every Store listing **Unlisted**, including Tessera.
 
 In the successful **Test** workflow for the merged commit, download **store-handoff** and unzip it once. Each eligible folder contains a versioned extension ZIP, checksums, release notes, a listing with reviewer instructions, the product screenshot, a promotional tile and the icon. Only upload the inner extension ZIP. Verify the matching GitHub release digest before publishing. Use the [public privacy notice](https://github.com/jenewland1999/browser-extensions/blob/main/store/PRIVACY.md) and provide a working developer contact. Set visibility to **Unlisted** and check it again before submitting. The workflow does not create a Google listing.
 
@@ -43,7 +45,7 @@ The existing pnpm workspace builds readable TypeScript output with Turbo. Archiv
 - Protect main, require review of workflow and release scripts, and restrict Actions. In repository Settings → Environments create github-ga and cws-EXTENSION for each eligible directory slug. Restrict deployments to main, require trusted reviewers and disable bypass. Prevent self-review if another reviewer is available. Set GA_RELEASE_ENABLED=true only in github-ga after protection is configured. A newly created empty environment is insufficient.
 - Enable Chrome Web Store API in a dedicated Google Cloud project. Follow [Google’s OAuth setup](https://developer.chrome.com/docs/webstore/using-api/) for the authorised publisher. Request only `https://www.googleapis.com/auth/chromewebstore` with offline access. Keep the refresh token and client secret out of logs, files and chat. Account for expiry of test-mode consent. The grant may cover other publisher items. Revoke and replace it on exposure.
 - In each protected cws-EXTENSION environment set variables CWS_PUBLISHER_ID, CWS_EXTENSION (exact slug) and CWS_ITEM_ID. Store CWS_CLIENT_ID, CWS_CLIENT_SECRET and CWS_REFRESH_TOKEN as environment secrets. Verify the ID belongs to this extension in the dashboard. No repository-wide credentials. Withhold configuration and approval until the readiness checks above pass.
-- Wait for the canary on main and inspect the dry-run plan. For every selected item independently check the configured ID, last published visibility, pending submissions and unsaved edits. Select **confirmed_unlisted** only after verifying Unlisted in Distribution. API v2 reuses the last published visibility and fetchStatus cannot independently prove it. Do not change dashboard state while a release runs. Do not automate an item whose visibility has changed.
+- Wait for the canary on main and inspect the dry-run plan. For every selected Store item independently check the configured ID, last published visibility, pending submissions and unsaved edits. Select **confirmed_unlisted** only after verifying Unlisted in Distribution. API v2 reuses the last published visibility and fetchStatus cannot independently prove it. Do not change dashboard state while a release runs. Do not automate an item whose visibility has changed.
 - For updates select **staged-review** to hold publication after Google review, or **publish-after-review** to release automatically when Google approves. Turn off dry run only with owner approval. After the GitHub jobs succeed, approve each protected store job separately. Only the final step receives Google credentials. It verifies the asset digest, refreshes OAuth, checks status and version, uploads, waits for success, submits with review enabled and checks the submitted version. Final Google approval can take longer than the workflow.
 - For staged updates verify version, identity and distribution in the dashboard again before the owner publishes. For automatic delivery, monitor the review outcome there. Confirm the installed version from the unlisted link. Anyone who knows that URL can install the extension.
 
