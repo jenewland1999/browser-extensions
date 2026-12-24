@@ -17,12 +17,12 @@
     "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm normalize:archives && pnpm test:archives"
   },
   "devDependencies": {
-    "@types/chrome": "0.3.7",
+    "@types/chrome": "0.3.10",
     "@types/node": "26.6.12",
-    "fflate": "0.8.3",
-    "oxfmt": "0.77.0",
-    "oxlint": "1.92.0",
-    "turbo": "2.11.10",
+    "fflate": "0.8.4",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "turbo": "2.11.17",
     "typescript": "7.1.2"
   },
   "engines": {
