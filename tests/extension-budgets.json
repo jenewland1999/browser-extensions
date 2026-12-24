@@ -56,5 +56,13 @@
         "newtab": "newtab.html"
       }
     }
+  },
+  "servicenow-advanced-service-view": {
+    "jsKiB": 21,
+    "zipKiB": 17,
+    "access": {
+      "permissions": ["declarativeNetRequestWithHostAccess", "scripting", "storage"],
+      "optional_host_permissions": ["https://*/*"]
+    }
   }
 }

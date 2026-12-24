@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light dark;
+  font: 14px/1.5 system-ui;
+}
+body {
+  width: 340px;
+  margin: 18px;
+}
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 550;
+}
+input,
+button {
+  font: inherit;
+  accent-color: #09665d;
+}
+input[type="url"] {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+}
+button {
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 7px;
+  cursor: pointer;
+}
+button[type="submit"] {
+  background: #095e54;
+  color: white;
+}
+div {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+:focus-visible {
+  outline: 3px solid Highlight;
+  outline-offset: 2px;
+}
+[role="status"] {
+  overflow-wrap: anywhere;
+}

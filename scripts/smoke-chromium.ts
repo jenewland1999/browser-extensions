@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
+import { eligible } from "./eligible.ts";
 import { archives } from "./archive-spec.ts";
 
 const executableCandidates = [
@@ -213,7 +214,7 @@ try {
       const socket = await connect(target.webSocketDebuggerUrl);
       try {
         await checkBrowser(extension.extension, socket, command, evaluate);
-        if (process.argv.includes("--store-images")) {
+        if (process.argv.includes("--store-images") && eligible.includes(extension.extension)) {
           await captureListing(extension, socket, command, evaluate);
         }
       } finally {

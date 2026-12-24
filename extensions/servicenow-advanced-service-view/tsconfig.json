@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "moduleDetection": "auto",
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["chrome"]
+  },
+  "include": ["src/**/*.ts"],
+  "extends": "../../tsconfig.base.json"
+}

@@ -14,6 +14,31 @@ async function exercise(slug: string) {
     throw Error("No focusable control");
   }
   first.blur();
+  if (slug === "servicenow-advanced-service-view") {
+    const granted = await chrome.permissions.getAll();
+    if (
+      granted.origins?.length ||
+      (await chrome.declarativeNetRequest.getDynamicRules()).length ||
+      (await chrome.scripting.getRegisteredContentScripts()).length
+    ) {
+      throw Error("Unexpected access on first use");
+    }
+    const path = "./settings.js";
+    const {
+      redirectRules,
+    }: typeof import("../extensions/servicenow-advanced-service-view/src/settings.ts") =
+      await import(path);
+    for (const rule of redirectRules("https://instance.example.org")) {
+      const regex = rule.condition.regexFilter;
+      if (
+        !regex ||
+        !(await chrome.declarativeNetRequest.isRegexSupported({ regex, requireCapturing: true }))
+          .isSupported
+      ) {
+        throw Error("Unsupported navigation pattern");
+      }
+    }
+  }
   if (slug === "npmjs-to-npmx") {
     const dnr = chrome.declarativeNetRequest;
     if ((await dnr.getEnabledRulesets()).length) {

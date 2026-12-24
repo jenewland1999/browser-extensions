@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
-import { archives } from "./archive-spec.ts";
+import { eligible } from "./eligible.ts";
 
 type Send = (url: string, init: RequestInit) => Promise<unknown>;
 type ResponseFields = Record<string, unknown>;
@@ -67,7 +67,7 @@ export async function submit(
     !/^[a-p]{32}$/.test(ITEM_ID ?? "") ||
     !SLUG ||
     SLUG !== ITEM_SLUG ||
-    !archives.some((item) => item.extension === SLUG) ||
+    !eligible.includes(SLUG) ||
     UNLISTED !== "true" ||
     !VERSION ||
     !/^\d+\.\d+\.\d+$/.test(VERSION) ||

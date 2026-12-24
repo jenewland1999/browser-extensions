@@ -1,0 +1,27 @@
+{
+  "name": "@browser-extensions/servicenow-advanced-service-view",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Open ServiceNow application services in the advanced view.",
+  "type": "module",
+  "imports": {
+    "#built/*.js": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-extension.ts",
+    "lint": "oxlint src test",
+    "test": "pnpm run build && pnpm run test:unit",
+    "test:unit": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": ">=26.13.0 <27"
+  }
+}

@@ -5,32 +5,18 @@ import { zipSync, unzipSync, strFromU8, strToU8 } from "fflate";
 import { archives } from "./archive-spec.ts";
 import { parseStableTag, parseCanaryTag, compareVersions } from "./release-version.ts";
 
-export const eligible = [
-  "copy-tab-urls",
-  "copy-page-url",
-  "npmjs-to-npmx",
-  "page-screenshot",
-  "reading-list-manager",
-  "export-saved-groups",
-  "tessera",
-];
+import { eligible } from "./eligible.ts";
+export { eligible };
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const digest = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
-export function selection(mode: unknown, inputs: Record<string, unknown> = {}) {
-  const selected = eligible.filter((slug) => inputs[slug] === true);
-  if (mode === "selected") {
-    if (!selected.length) {
-      throw Error("Tick at least one extension in selected mode");
-    }
-    return selected;
+export function selection(mode: unknown) {
+  if (mode === "changed" || mode === "all") {
+    return eligible;
   }
-  if (mode !== "changed" && mode !== "all") {
-    throw Error("Unknown release mode");
+  if (typeof mode === "string" && eligible.includes(mode)) {
+    return [mode];
   }
-  if (selected.length) {
-    throw Error("Use selected mode with extension checkboxes");
-  }
-  return eligible;
+  throw Error("Unknown release scope");
 }
 
 export function candidateTag(tags: string[]) {
@@ -204,7 +190,7 @@ export function promote({
   if (typeof mode !== "string") {
     throw Error("Missing release selection");
   }
-  const slugs = selection(mode, inputs);
+  const slugs = selection(mode);
   const CANARY = candidateTag(git("tag", "--points-at", "HEAD").split("\n"));
   const candidate = parseCanaryTag(CANARY);
   const sha = git("rev-parse", "refs/tags/" + CANARY + "^{commit}");

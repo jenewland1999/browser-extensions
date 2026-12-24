@@ -242,6 +242,15 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  extensions/servicenow-advanced-service-view:
+    devDependencies:
+      '@types/chrome':
+        specifier: 0.3.7
+        version: 0.3.7
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   extensions/tessera:
     devDependencies:
       '@fontsource-variable/geist':

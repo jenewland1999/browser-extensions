@@ -7,21 +7,29 @@ import { candidateTag, selection, eligible, planItem, changelog } from "../scrip
 test("selection restricts the release surface", () => {
   assert.deepEqual(selection("changed"), eligible);
   assert.deepEqual(selection("all"), eligible);
-  assert.deepEqual(selection("selected", { tessera: true, "copy-page-url": true }), [
-    "copy-page-url",
-    "tessera",
-  ]);
-  for (const input of [{}, { unknown: true }, { tessera: "true" }, { tessera: false }]) {
-    assert.throws(() => selection("selected", input));
-  }
-  assert.throws(() => selection("changed", { tessera: true }));
-  assert.throws(() => selection("all", { tessera: true }));
-  assert.throws(() => selection("invalid"));
-  const yaml = readFileSync(".github/workflows/release.yml", "utf8");
   for (const slug of eligible) {
-    assert.ok(yaml.includes("      " + slug + ":\n"));
+    assert.deepEqual(selection(slug), [slug]);
   }
-  assert.ok(!yaml.includes("type: string"));
+  for (const value of [
+    "selected",
+    "unknown",
+    "tessera,copy-tab-urls",
+    "servicenow-advanced-service-view",
+    null,
+    true,
+  ]) {
+    assert.throws(() => selection(value));
+  }
+  const yaml = readFileSync(".github/workflows/release.yml", "utf8");
+  const scope = yaml.split("      delivery:")[0] ?? "";
+  assert.ok(
+    scope
+      .replace(/\s/g, "")
+      .replace(",]", "]")
+      .includes("options:[" + ["changed", "all", ...eligible].join(",") + "]"),
+  );
+  assert.ok(scope.includes("default: changed"));
+  assert.doesNotMatch(scope, /type: (boolean|string)/);
 });
 test("requires exactly one canary at the dispatch commit", () => {
   const tag = "v1.4.0-canary.47";

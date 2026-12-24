@@ -4,39 +4,22 @@ on:
   workflow_dispatch:
     inputs:
       selection:
-        description: Release scope (tick extensions below for selected only)
+        description: Release scope (changed, all eligible or one extension)
         type: choice
-        options: [selected, changed, all]
-        default: selected
+        options:
+          [
+            changed,
+            all,
+            copy-tab-urls,
+            copy-page-url,
+            npmjs-to-npmx,
+            page-screenshot,
+            reading-list-manager,
+            export-saved-groups,
+            tessera,
+          ]
+        default: changed
         required: true
-      copy-tab-urls:
-        description: "Copy Tab URLs (selected mode)"
-        type: boolean
-        default: false
-      copy-page-url:
-        description: "Copy Page URL (selected mode)"
-        type: boolean
-        default: false
-      npmjs-to-npmx:
-        description: "npmjs to npmx (selected mode)"
-        type: boolean
-        default: false
-      page-screenshot:
-        description: "Page Screenshot (selected mode)"
-        type: boolean
-        default: false
-      reading-list-manager:
-        description: "Reading List Manager (selected mode)"
-        type: boolean
-        default: false
-      export-saved-groups:
-        description: "Export Saved Groups (selected mode)"
-        type: boolean
-        default: false
-      tessera:
-        description: "Tessera (selected mode)"
-        type: boolean
-        default: false
       delivery:
         description: Chrome Web Store action after GitHub publication
         type: choice

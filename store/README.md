@@ -1,22 +1,27 @@
 # Unlisted Chrome Web Store releases
 
-Originally reviewed against [20572db](https://github.com/jenewland1999/browser-extensions/commit/20572db4d9237cd5acc04755f64abf084c28ea5e) on 15 December 2026 and updated on 16 December for independent promotion. This is a source and package review. Google decides acceptance. No item is approved for publication by this document.
+Updated 24 December 2026 for configurable site access and the release scope dropdown. Originally reviewed against [20572db](https://github.com/jenewland1999/browser-extensions/commit/20572db4d9237cd5acc04755f64abf084c28ea5e) on 15 December 2026 and updated on 16 December for independent promotion. This is a source and package review. Google decides acceptance. No item is approved for publication by this document.
 
-| Report, listing and review steps              | Decision before manual checks                                    |
-| --------------------------------------------- | ---------------------------------------------------------------- |
-| [Copy Tab URLs](copy-tab-urls/)               | Candidate. Verify clipboard focus and window isolation.          |
-| [Copy Page URL](copy-page-url/)               | Candidate. Check shortcut conflicts and fallback copying.        |
-| [npmjs to npmx](npmjs-to-npmx/)               | Conditional on route tests and branding review.                  |
-| [Page Screenshot](page-screenshot/)           | Candidate. Check output and cancellation on changing pages.      |
-| [Reading List Manager](reading-list-manager/) | Candidate. Verify a disposable backup and restore.               |
-| [Export Saved Groups](export-saved-groups/)   | Hold until tested against a current private disposable snapshot. |
-| [Tessera](tessera/)                           | Candidate. Check keyboard workflows, quotas and attribution.     |
+| Report, listing and review steps                                      | Decision before manual checks                                    |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [ServiceNow Advanced Service View](servicenow-advanced-service-view/) | Canary only. Needs authorised testing and branding review.       |
+| [Copy Tab URLs](copy-tab-urls/)                                       | Candidate. Verify clipboard focus and window isolation.          |
+| [Copy Page URL](copy-page-url/)                                       | Candidate. Check shortcut conflicts and fallback copying.        |
+| [npmjs to npmx](npmjs-to-npmx/)                                       | Conditional on route tests and branding review.                  |
+| [Page Screenshot](page-screenshot/)                                   | Candidate. Check output and cancellation on changing pages.      |
+| [Reading List Manager](reading-list-manager/)                         | Candidate. Verify a disposable backup and restore.               |
+| [Export Saved Groups](export-saved-groups/)                           | Hold until tested against a current private disposable snapshot. |
+| [Tessera](tessera/)                                                   | Candidate. Check keyboard workflows, quotas and attribution.     |
+
+## Manual submission pack
+
+In the successful **Test** workflow for the merged commit, download **store-handoff** and unzip it once. Each eligible folder contains a versioned extension ZIP, checksums, release notes, a listing with reviewer instructions, the product screenshot, a promotional tile and the icon. Only upload the inner extension ZIP. Verify the matching GitHub release digest before publishing. Use the [public privacy notice](https://github.com/jenewland1999/browser-extensions/blob/main/store/PRIVACY.md) and provide a working developer contact. Set visibility to **Unlisted** and check it again before submitting. The workflow does not create a Google listing.
 
 ## Scope and evidence
 
 All eight manifests use MV3. The runtime review covered permissions, host patterns, content and worker boundaries, user input, storage, exports, dependencies and redirect destinations. No remote executable loader or analytics library was identified. Local processing still needs disclosure. Never describe the npm redirect as wholly local. The two clipboard listings need genuinely distinct journeys and artwork. If Google flags repetitive content, address the overlap before resubmission. Tessera replaces New Tab and must stay single-purpose.
 
-The existing pnpm workspace builds readable TypeScript output with Turbo. Archive tests compare an explicit file list and bytes with dist. Store tests repeat packaging, check version bounds, verify the manifest delta and exercise mocked OAuth, asynchronous upload, staging and rejection paths. See [Test runs](https://github.com/jenewland1999/browser-extensions/actions/workflows/test.yml) for commit-specific results. The Chrome smoke script opens seven extension pages including shortcut options in a disposable profile and checks registered workers. Reading List uses three example.org entries. Smoke tests do not simulate every toolbar action or establish accessibility conformance.
+The existing pnpm workspace builds readable TypeScript output with Turbo. Archive tests compare an explicit file list and bytes with dist. Store tests repeat packaging, check version bounds, verify the manifest delta and exercise mocked OAuth, asynchronous upload, staging and rejection paths. See [Test runs](https://github.com/jenewland1999/browser-extensions/actions/workflows/test.yml) for commit-specific results. The Chrome smoke script opens eight extension pages including shortcut options in a disposable profile and checks registered workers. Reading List uses three example.org entries. Smoke tests do not simulate every toolbar action or establish accessibility conformance.
 
 ## Prepare a release
 
@@ -24,7 +29,7 @@ The existing pnpm workspace builds readable TypeScript output with Turbo. Archiv
 2. Run `pnpm install --frozen-lockfile`, `pnpm validate` and `pnpm audit --audit-level=high`. For example, run `node scripts/promotion.ts preview` to write ZIPs, SHA256SUMS and changelogs in release-assets, one folder per eligible extension. Source versions remain unchanged. Run `node scripts/smoke-chromium.ts --store-images` with CHROME_PATH set to Chrome for Testing and a display available. This creates a new temporary profile.
 3. Download store-previews and store-listings from the same successful Test run. Each listing folder contains icon.png (128 square), screenshot.png (1280 × 800 or 640 × 400) and promo.png (440 × 280). The popup pages are centred on a neutral background. The promo uses the shipped icon. Inspect every image before upload. These generated files stay in Actions and can be regenerated when artefacts expire.
 4. Verify the checksums with `shasum -a 256 -c SHA256SUMS` inside the chosen extension folder of the extracted artefact. Unzip the chosen extension separately and load its directory in a disposable Chrome profile. Follow its reviewer steps, including keyboard-only use, visible focus, status messages, zoom, failure paths and cancellation. Record Chrome version, OS and results on the release PR. Review privacy declarations and asset rights before approving.
-5. After approved merge, run **Stable release** from main after its immutable canary succeeds and dry run enabled. Check the [selection rules and approval procedure](../README.md#independent-production-releases). For the first release use selected mode, tick the extension and choose github-only, with dry run disabled after review. A new release receives the tag EXTENSION@VERSION. Keep any item with unresolved checks out of your selection. Do not mix initial publications with automated updates.
+5. After approved merge, run **Stable release** from main with dry run enabled once its immutable canary succeeds. Check the [selection rules and approval procedure](../README.md#independent-production-releases). For the first release choose a single extension in Release scope and select github-only, with dry run disabled after review. A new release receives the tag EXTENSION@VERSION. Keep any item with unresolved checks out of your selection. Do not mix initial publications with automated updates.
 
 ## First publication for each item
 
@@ -50,6 +55,6 @@ Google guidance checked on 15 December 2026 covers [programme policies](https://
 
 ## Verification limits
 
-[Chrome checks](https://github.com/jenewland1999/browser-extensions/actions/runs/49775768452) exercise actual extension pages in a disposable browser profile. Initial focus, accessible names, observed startup resources, npm ruleset toggling and Reading List HTML round trips are sampled. Size and manifest tests guard access changes and package growth. These checks cannot guarantee performance on every device or exclude network activity after interaction.
+[Chrome checks](https://github.com/jenewland1999/browser-extensions/actions/workflows/test.yml) exercise actual extension pages in a disposable browser profile. Initial focus, accessible names, observed startup resources, npm ruleset toggling and Reading List HTML round trips are sampled. Size and manifest tests guard access changes and package growth. These checks cannot guarantee performance on every device or exclude network activity after interaction.
 
 The Google integration uses simulated responses in tests. No live token, upload, environment approval or store publication was exercised. Verify protected deployment settings separately and use the dry run on main before approval.
