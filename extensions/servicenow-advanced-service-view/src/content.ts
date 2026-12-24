@@ -1,15 +1,14 @@
 const serviceNowRedirectApi = globalThis as typeof globalThis & {
   getAdvancedApplicationServiceUrl: (value: string) => string | null;
 };
-const APPLICATION_SERVICE_ORIGIN = "https://thespot.elanco.com";
 const APPLICATION_SERVICE_LIST_PATH = "/now/nav/ui/classic/params/target/csdm_app_services_list.do";
-const rewrittenApplicationServiceLinks = new WeakSet<HTMLAnchorElement>();
+const rewrittenApplicationServiceLinks = new WeakMap<HTMLAnchorElement, string>();
 
 function rewriteApplicationServiceLink(link: HTMLAnchorElement): void {
   const destination = serviceNowRedirectApi.getAdvancedApplicationServiceUrl(link.href);
   if (destination !== null && link.href !== destination) {
     link.href = destination;
-    rewrittenApplicationServiceLinks.add(link);
+    rewrittenApplicationServiceLinks.set(link, destination);
   }
 }
 
@@ -35,7 +34,7 @@ function findApplicationServiceLink(event: MouseEvent): HTMLAnchorElement | null
 
 function preserveApplicationServiceTableHistory(topWindow: Window): void {
   if (
-    topWindow.location.origin !== APPLICATION_SERVICE_ORIGIN ||
+    topWindow.location.origin !== location.origin ||
     !topWindow.location.pathname.startsWith(APPLICATION_SERVICE_LIST_PATH)
   ) {
     return;
@@ -56,7 +55,7 @@ function handleLinkActivation(event: MouseEvent): void {
 
   const destination =
     serviceNowRedirectApi.getAdvancedApplicationServiceUrl(link.href) ??
-    (rewrittenApplicationServiceLinks.has(link) ? link.href : null);
+    (rewrittenApplicationServiceLinks.get(link) === link.href ? link.href : null);
   if (destination === null) {
     return;
   }
@@ -76,9 +75,16 @@ function handleLinkActivation(event: MouseEvent): void {
     opensCurrentDocument;
 
   if (isUnmodifiedCurrentTabClick) {
+    const topWindow = window.top ?? window;
+    try {
+      if (topWindow.location.origin !== location.origin) {
+        return;
+      }
+    } catch {
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
-    const topWindow = window.top ?? window;
     preserveApplicationServiceTableHistory(topWindow);
     topWindow.location.replace(destination);
   }

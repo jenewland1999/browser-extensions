@@ -9,29 +9,14 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["declarativeNetRequestWithHostAccess"],
-  "host_permissions": ["https://thespot.elanco.com/*"],
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "application-service",
-        "enabled": true,
-        "path": "rules/application-service.json"
-      }
-    ]
+  "permissions": ["declarativeNetRequestWithHostAccess", "scripting", "storage"],
+  "optional_host_permissions": ["https://*/*"],
+  "action": {
+    "default_popup": "popup.html"
   },
-  "content_scripts": [
-    {
-      "matches": ["https://thespot.elanco.com/*"],
-      "js": ["redirect.js", "history.js"],
-      "run_at": "document_start",
-      "world": "MAIN"
-    },
-    {
-      "matches": ["https://thespot.elanco.com/*"],
-      "js": ["redirect.js", "content.js"],
-      "run_at": "document_start",
-      "all_frames": true
-    }
-  ]
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "minimum_chrome_version": "111"
 }

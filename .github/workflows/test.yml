@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [26]
+        node-version: [26.13.0]
 
     steps:
       - name: Check out repository
@@ -45,7 +45,7 @@ jobs:
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
 
       - name: Smoke-test unpacked extensions
-        run: xvfb-run --auto-servernum node scripts/smoke-chromium.js --store-images
+        run: xvfb-run --auto-servernum node scripts/smoke-chromium.ts --store-images
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
 
@@ -54,4 +54,33 @@ jobs:
         with:
           name: store-listings
           path: release-assets/listings/
+          if-no-files-found: error
+
+      - name: Package local candidates
+        run: node scripts/promotion.ts preview
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: store-previews
+          path: |
+            release-assets/*/*.zip
+            release-assets/*/SHA256SUMS
+            release-assets/*/CHANGELOG.md
+          if-no-files-found: error
+
+      - name: Assemble verified manual submission packs
+        run: |
+          mkdir -p handoff
+          cp store/{README,PRIVACY}.md handoff/
+          for zip in release-assets/*/*.zip; do
+            directory="$(dirname "$zip")"
+            slug="$(basename "$directory")"
+            (cd "$directory" && sha256sum -c SHA256SUMS)
+            mkdir "handoff/$slug"
+            cp "$zip" "$directory"/{SHA256SUMS,CHANGELOG.md} "store/$slug/README.md" "handoff/$slug/"
+            cp "release-assets/listings/$slug"/{screenshot,promo,icon}.png "handoff/$slug/"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: store-handoff
+          path: handoff/
           if-no-files-found: error

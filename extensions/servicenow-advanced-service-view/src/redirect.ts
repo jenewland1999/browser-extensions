@@ -1,4 +1,4 @@
-const SERVICE_NOW_ORIGIN = "https://thespot.elanco.com";
+const SERVICE_NOW_ORIGIN = location.origin;
 const NAVIGATION_TARGET_PREFIX = "/now/nav/ui/classic/params/target/";
 const SIMPLE_APPLICATION_SERVICE_PATH = "/$csdm_app_service.do";
 const SIMPLE_APPLICATION_SERVICE_TARGET = "$csdm_app_service.do";
@@ -56,7 +56,13 @@ function getAdvancedApplicationServiceUrl(value: string): string | null {
     return null;
   }
 
-  if (url.origin !== SERVICE_NOW_ORIGIN) {
+  if (
+    location.protocol !== "https:" ||
+    location.port ||
+    url.username ||
+    url.password ||
+    url.origin !== SERVICE_NOW_ORIGIN
+  ) {
     return null;
   }
 

@@ -3,11 +3,16 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"],
-    "lib": ["ES2022"],
+    "types": ["node", "chrome"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "noEmit": true,
-    "allowJs": true,
+    "allowImportingTsExtensions": true,
     "rootDir": "."
   },
-  "include": ["tests/**/*.test.ts"]
+  "include": [
+    "tests/**/*.test.ts",
+    "scripts/**/*.ts",
+    "extensions/*/test/**/*.ts",
+    "extensions/*/scripts/*.ts"
+  ]
 }

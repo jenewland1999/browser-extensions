@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>ServiceNow Advanced Service View</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Advanced Service View</h1>
+      <p>
+        Open application services in advanced view. Only enable this on a trusted ServiceNow
+        instance.
+      </p>
+      <form>
+        <label for="instance">Instance URL</label>
+        <input
+          type="url"
+          id="instance"
+          required
+          placeholder="https://instance.example.com"
+          autocomplete="off"
+          aria-describedby="hint"
+        />
+        <small id="hint">Enter the HTTPS origin only. This stays on this device.</small>
+        <label><input type="checkbox" id="links" checked /> Rewrite matching links</label>
+        <label><input type="checkbox" id="history" checked /> Handle in-page navigation</label>
+        <div>
+          <button type="submit">Enable redirects</button
+          ><button type="button" id="remove">Disable and forget</button>
+        </div>
+      </form>
+      <p role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

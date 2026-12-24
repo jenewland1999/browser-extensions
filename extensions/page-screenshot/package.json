@@ -4,8 +4,14 @@
   "private": true,
   "description": "Capture viewport and full-page screenshots.",
   "type": "module",
+  "imports": {
+    "#built/*.js": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
-    "build": "node ../../scripts/build-extension.js",
+    "build": "node ../../scripts/build-extension.ts",
     "lint": "oxlint src test",
     "test": "pnpm run build && pnpm run test:unit",
     "test:unit": "node --test",

@@ -1,25 +1,16 @@
 # ServiceNow Advanced Service View
 
-Small Manifest V3 extension that redirects the ServiceNow application-service
-wrapper route to the advanced `cmdb_ci_service_auto.do` view for the same
-record.
+Open simple application services in advanced view on one ServiceNow instance. This independent tool is available in canary builds only.
 
-It uses a static main-frame redirect before the simple page loads, rewrites
-matching links as they appear, and patches ServiceNow's SPA history navigation
-before the application can add a simple-view entry. Back navigation therefore
-returns to the table rather than looping through the simple view. It only runs
-on the exact `thespot.elanco.com` origin; it does not make network requests,
-inject remote code, or send telemetry.
+## Set up
 
-## Install unpacked
+1. Unpack the ZIP, or run `pnpm --filter @browser-extensions/servicenow-advanced-service-view build` from the repository root and load the extension's `dist` folder at `chrome://extensions`.
+2. Open the toolbar popup. By default no site is configured. Enter the HTTPS origin of an instance you are authorised to use, for example `https://instance.example.org`. Paths, ports, credentials and wildcards are rejected.
+3. Choose whether to rewrite matching links and handle in-page navigation. Select **Enable redirects** and review Chrome's site permission prompt.
+4. Reload open tabs. To change site, enter another origin and enable it. To reset, choose **Disable and forget**. Reload any existing tabs after changes because already injected scripts live until navigation.
 
-1. Run `pnpm --filter @browser-extensions/servicenow-advanced-service-view build`
-   from the repository root.
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Select **Load unpacked**.
-4. Choose `extensions/servicenow-advanced-service-view/dist`.
-5. Open a simple application-service URL and confirm it lands on the advanced
-   `cmdb_ci_service_auto.do` URL.
+## Access and limits
 
-The extension reads the encoded `sys_id` from the current wrapper URL and
-constructs the advanced URL with `sysparm_stack=no`.
+The manifest declares optional HTTPS access so that custom hostnames work. Only the configured host is requested. Local storage keeps the origin and two switches. Dynamic rules handle matching top-level GET requests. Optional document-start scripts rewrite matching links and history entries on the same origin. The record identifier is preserved and the destination is fixed to the advanced view. The extension does not grant access to records, synchronise settings or contact a developer service.
+
+Treat a site grant as sensitive. Only enable it on a trusted instance. Never include real record URLs or identifiers in public issues, examples or tests.
