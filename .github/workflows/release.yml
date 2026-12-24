@@ -1,5 +1,8 @@
 name: Stable release
-run-name: Promote ${{ github.sha }} · ${{ inputs.selection }} · ${{ inputs.delivery }} · dry run ${{ inputs.dry_run }}
+run-name: >-
+  ${{ inputs.dry_run && 'Dry run' || 'Release' }} ·
+  ${{ inputs.selection == 'changed' && 'Changed extensions' || inputs.selection == 'all' && 'All extensions' || inputs.selection }} ·
+  ${{ inputs.delivery == 'github-only' && 'GitHub only' || inputs.delivery == 'staged-review' && 'Stage for review' || 'Publish after review' }}
 on:
   workflow_dispatch:
     inputs:
