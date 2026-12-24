@@ -58,7 +58,7 @@ Developer mode and do not automatically propagate between profiles.
 
 ## Test
 
-Use Node.js 26.13.0 or newer within the 26 LTS line and the repository’s pinned pnpm version.
+Use Node.js 26.15.1 or newer within the 26 LTS line and the repository’s pinned pnpm version.
 
 ```sh
 pnpm install --frozen-lockfile
