@@ -72,12 +72,21 @@ async function exercise(slug: string) {
       ) {
         throw Error("Rule state differs from stored choice");
       }
-      for (const path of ["/package/react", "/settings/profile"]) {
+      for (const [path, expected] of [
+        ["/package/react", packages ? "packages" : undefined],
+        ["/~example", "users"],
+        ["/org/example", "organizations"],
+        ["/search?q=example", "search"],
+        ["/settings/profile", undefined],
+      ] as const) {
         const { matchedRules } = await dnr.testMatchOutcome({
           url: "https://www.npmjs.com" + path,
           type: "main_frame",
         });
-        if (matchedRules.length !== (enabled && packages && path === "/package/react" ? 1 : 0)) {
+        if (
+          matchedRules.map((rule) => rule.rulesetId).join(",") !==
+          (enabled && expected ? expected : "")
+        ) {
           throw Error("Incorrect npm match for " + path);
         }
       }
