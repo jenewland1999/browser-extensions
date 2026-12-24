@@ -4,7 +4,7 @@
 
 Run `pnpm install --frozen-lockfile`, `pnpm validate` and `pnpm smoke:chromium` from the repository root. Set `CHROME_PATH` to a Chrome for Testing or Chromium executable if it is outside the default locations. The browser runs headlessly in a temporary profile. The [Test workflow](https://github.com/jenewland1999/browser-extensions/actions/workflows/test.yml) runs the same scenarios on pushes and pull requests.
 
-Chrome checks tab ordering and window isolation, shortcut assignments and URL handling, npm rule matches, screenshot height limits and format controls, Reading List clear and restore, Tessera persistence and the saved group format written by Chrome. The checks use synthetic data and substitute the clipboard and confirmation prompts. They do not certify operating system shortcuts, native download dialogues, visual fidelity or third-party sites. Investigate any failure before release.
+Chrome checks tab ordering and window isolation, shortcut assignments and URL handling, npm rule matches, screenshot height limits and format controls, Reading List clear and restore, Tessera backup, import cancellation, restoration and persistence and the saved group format written by Chrome. The checks use synthetic data and substitute the clipboard and confirmation prompts. They do not certify operating system shortcuts, native download dialogues, visual fidelity or third-party sites. Investigate any failure before release.
 
 For [Advanced Service View](../extensions/servicenow-advanced-service-view/README.md#live-check-before-release), verify redirects on an authorised instance. Never put company data or credentials into CI.
 

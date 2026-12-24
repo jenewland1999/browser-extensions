@@ -1,5 +1,16 @@
 // Each function runs in a built extension page inside a fresh, disposable Chrome profile.
 // Keep browser-side helpers inside the function so Runtime.evaluate can serialise them.
+export async function until(condition: () => boolean | Promise<boolean>, message: string) {
+  const deadline = performance.now() + 3000;
+  do {
+    if (await condition()) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  } while (performance.now() < deadline);
+  throw Error(message);
+}
+
 export async function tabWindows() {
   const modulePath = "./copy.js";
   const { copyTabUrls }: typeof import("../extensions/copy-tab-urls/src/copy.ts") = await import(
@@ -33,7 +44,7 @@ export async function tabWindows() {
   await chrome.tabs.group({ tabIds: [second.id, first.id] });
 }
 
-export async function readingList() {
+export async function readingList(waitFor: typeof until) {
   const modulePath = "./export.js";
   const { createBookmarksHtml }: typeof import("../extensions/reading-list-manager/src/export.ts") =
     await import(modulePath);
@@ -45,17 +56,8 @@ export async function readingList() {
   const remove = document.querySelector<HTMLButtonElement>("#delete")!;
   const input = document.querySelector<HTMLInputElement>("#import-file")!;
   const importButton = document.querySelector<HTMLButtonElement>("#import")!;
-  async function settled() {
-    for (let i = 0; i < 100; i++) {
-      if (!importButton.disabled) {
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-    throw Error("Reading List action did not finish");
-  }
   async function verify(expected: typeof entries) {
-    await settled();
+    await waitFor(() => !importButton.disabled, "Reading List action did not finish");
     const actual = await chrome.readingList.query({});
     if (
       actual.length !== expected.length ||
@@ -130,7 +132,7 @@ export async function pageUrlModes() {
   }
 }
 
-export async function screenshotLimits() {
+export async function screenshotLimits(waitFor: typeof until) {
   const path = "./capture.js";
   const {
     validateFullPage,
@@ -185,23 +187,16 @@ export async function screenshotLimits() {
     format.value = value;
     format.dispatchEvent(new Event("change"));
     const quality = document.querySelector<HTMLInputElement>("#quality")!;
-    for (let i = 0; i < 100; i++) {
-      const stored = await chrome.storage.local.get("format");
-      if (stored["format"] === value && quality.disabled === (value === "png")) {
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-    if (
-      quality.disabled !== (value === "png") ||
-      (await chrome.storage.local.get("format"))["format"] !== value
-    ) {
-      throw Error("Incorrect quality control for " + value);
-    }
+    await waitFor(
+      async () =>
+        quality.disabled === (value === "png") &&
+        (await chrome.storage.local.get("format"))["format"] === value,
+      "Incorrect quality control for " + value,
+    );
   }
 }
 
-export async function tesseraWorkspace() {
+export async function tesseraWorkspace(waitFor: typeof until) {
   function click(selector: string) {
     document.querySelector<HTMLButtonElement>(selector)!.click();
   }
@@ -216,16 +211,56 @@ export async function tesseraWorkspace() {
   click("#add-link");
   enter("url", "https://example.org/");
   enter("name", "Example link");
-  for (let i = 0; i < 100; i++) {
+  async function stored(name: string) {
     const data = JSON.stringify(await chrome.storage.local.get("structuredStartData"));
-    if (
+    return (
       data.includes("Browser checks") &&
-      data.includes("Example link") &&
+      data.includes(name) &&
       data.includes("https://example.org/")
-    ) {
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    );
   }
-  throw Error("Workspace was not saved");
+  await waitFor(() => stored("Example link"), "Workspace was not saved");
+
+  // Intercept the generated download in this tab, keeping the real JSON and importer.
+  let url = "";
+  const clickLink = HTMLAnchorElement.prototype.click;
+  try {
+    HTMLAnchorElement.prototype.click = function () {
+      url = this.href;
+    };
+    click("#export-data");
+  } finally {
+    HTMLAnchorElement.prototype.click = clickLink;
+  }
+  if (!url.startsWith("blob:")) {
+    throw Error("Missing Tessera backup");
+  }
+  const backup = await (await fetch(url)).blob();
+  enter("name", "After export");
+  await waitFor(() => stored("After export"), "Workspace edit missing");
+  click("#import-data");
+  const input = document.querySelector<HTMLInputElement>("#import-file")!;
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([backup], "workspace.json", { type: "application/json" }));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("change"));
+  const apply = document.querySelector<HTMLButtonElement>("#confirm-import")!;
+  await waitFor(() => !apply.disabled, "Backup preview failed");
+  const confirm = window.confirm;
+  try {
+    let prompted = false;
+    window.confirm = () => {
+      prompted = true;
+      return false;
+    };
+    apply.click();
+    if (!prompted || !(await stored("After export"))) {
+      throw Error("Cancelled import changed workspace");
+    }
+    window.confirm = () => true;
+    apply.click();
+    await waitFor(() => stored("Example link"), "Backup was not restored");
+  } finally {
+    window.confirm = confirm;
+  }
 }

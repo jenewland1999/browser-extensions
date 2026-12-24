@@ -1,5 +1,6 @@
 import {
   tabWindows,
+  until,
   readingList,
   pageUrlModes,
   screenshotLimits,
@@ -127,7 +128,7 @@ export async function checkBrowser(
   if (unnamed.length) {
     throw new Error(`${extension} has unnamed controls: ${unnamed.map((n) => n.role?.value)}`);
   }
-  const scenarios: Record<string, () => Promise<void>> = {
+  const scenarios: Record<string, (waitFor: typeof until) => Promise<void>> = {
     "copy-tab-urls": tabWindows,
     "reading-list-manager": readingList,
     "copy-page-url": pageUrlModes,
@@ -136,7 +137,7 @@ export async function checkBrowser(
   };
   const scenario = scenarios[extension];
   if (scenario) {
-    await evaluate(socket, `(${scenario.toString()})()`);
+    await evaluate(socket, `(${scenario.toString()})(${until.toString()})`);
   }
   if (extension === "tessera") {
     await command(socket, "Page.reload", {});
