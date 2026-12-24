@@ -1,3 +1,12 @@
+import {
+  tabWindows,
+  readingList,
+  pageUrlModes,
+  screenshotLimits,
+  tesseraWorkspace,
+} from "./browser-scenarios.ts";
+import { setTimeout as wait } from "node:timers/promises";
+
 // Evaluated in a disposable profile. Do not read or write a personal clipboard.
 async function exercise(slug: string) {
   const visible = [
@@ -47,42 +56,30 @@ async function exercise(slug: string) {
     const modulePath = "./settings.js";
     const { DEFAULT_SETTINGS }: typeof import("../extensions/npmjs-to-npmx/src/settings.ts") =
       await import(modulePath);
-    for (const enabled of [true, false]) {
+    for (const [enabled, packages] of [
+      [true, true],
+      [true, false],
+      [false, true],
+    ] as const) {
       const reply = await chrome.runtime.sendMessage({
         type: "save-settings",
-        settings: { ...DEFAULT_SETTINGS, enabled },
+        settings: { ...DEFAULT_SETTINGS, enabled, packages },
       });
       if (
         reply.settings?.enabled !== enabled ||
-        (await dnr.getEnabledRulesets()).length !== (enabled ? 4 : 0)
+        (await dnr.getEnabledRulesets()).length !== (enabled ? (packages ? 4 : 3) : 0)
       ) {
         throw Error("Rule state differs from stored choice");
       }
-    }
-  }
-  if (slug === "reading-list-manager") {
-    const modulePath = "./export.js";
-    const {
-      parseBookmarksHtml,
-      createBookmarksHtml,
-    }: typeof import("../extensions/reading-list-manager/src/export.ts") = await import(modulePath);
-    const entries = [
-      {
-        title: "News & <articles>",
-        url: "https://example.org/",
-        hasBeenRead: true,
-        creationTime: 1000,
-      },
-    ];
-    const parsed = parseBookmarksHtml(createBookmarksHtml(entries));
-    if (parsed.length !== 1 || !parsed[0]?.hasBeenRead || parsed[0].title !== entries[0]?.title) {
-      throw Error("Reading list HTML round trip failed");
-    }
-  }
-  if (slug === "copy-page-url") {
-    const keys = [...document.querySelectorAll("kbd")];
-    if (keys.length !== 2 || keys.some((k) => !k.textContent)) {
-      throw Error("Missing shortcut status");
+      for (const path of ["/package/react", "/settings/profile"]) {
+        const { matchedRules } = await dnr.testMatchOutcome({
+          url: "https://www.npmjs.com" + path,
+          type: "main_frame",
+        });
+        if (matchedRules.length !== (enabled && packages && path === "/package/react" ? 1 : 0)) {
+          throw Error("Incorrect npm match for " + path);
+        }
+      }
     }
   }
   if (slug === "tessera" && !document.querySelector("[data-welcome=guide]")) {
@@ -129,6 +126,34 @@ export async function checkBrowser(
   );
   if (unnamed.length) {
     throw new Error(`${extension} has unnamed controls: ${unnamed.map((n) => n.role?.value)}`);
+  }
+  const scenarios: Record<string, () => Promise<void>> = {
+    "copy-tab-urls": tabWindows,
+    "reading-list-manager": readingList,
+    "copy-page-url": pageUrlModes,
+    "page-screenshot": screenshotLimits,
+    tessera: tesseraWorkspace,
+  };
+  const scenario = scenarios[extension];
+  if (scenario) {
+    await evaluate(socket, `(${scenario.toString()})()`);
+  }
+  if (extension === "tessera") {
+    await command(socket, "Page.reload", {});
+    for (let i = 0; i < 100; i++) {
+      await wait(50);
+      if (
+        await evaluate(
+          socket,
+          'document.documentElement.dataset.extensionReady==="true" && document.body.innerText.includes("Example link") && document.body.innerText.includes("Browser checks")',
+        )
+      ) {
+        break;
+      }
+      if (i === 99) {
+        throw Error("Tessera workspace missing after reload");
+      }
+    }
   }
   console.log(extension, info);
 }

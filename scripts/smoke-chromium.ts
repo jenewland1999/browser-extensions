@@ -1,8 +1,11 @@
+import { strict as assert } from "node:assert";
+import { readGroups } from "../extensions/export-saved-groups/src/groups.ts";
+import { savedRecords } from "../extensions/export-saved-groups/src/leveldb.ts";
 import { checkBrowser } from "./check-browser.ts";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { captureListing } from "./store-images.ts";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
@@ -34,7 +37,7 @@ function wait(milliseconds: number) {
 
 async function waitForFile(path: string, processHandle: import("node:child_process").ChildProcess) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    if (processHandle.exitCode !== null) {
+    if (processHandle.exitCode !== null || processHandle.signalCode !== null) {
       throw new Error(`Chromium exited with code ${processHandle.exitCode}.`);
     }
 
@@ -150,6 +153,9 @@ const extensions = archives.map(({ extension, page, background = false }) => {
 });
 const extensionPaths = extensions.map(({ path }) => path).join(",");
 const arguments_ = [
+  "--headless",
+  "--disable-background-networking",
+  "--host-resolver-rules=MAP *.test ~NOTFOUND",
   `--user-data-dir=${profileDirectory}`,
   "--remote-debugging-port=0",
   "--no-first-run",
@@ -158,12 +164,13 @@ const arguments_ = [
   `--load-extension=${extensionPaths}`,
 ];
 
-if (process.platform === "linux") {
+if (process.platform === "linux" && process.env["GITHUB_ACTIONS"] === "true") {
   arguments_.push("--no-sandbox");
 }
 arguments_.push("about:blank");
 
 const browser = spawn(executable, arguments_, { stdio: ["ignore", "ignore", "pipe"] });
+let verifySnapshot = false;
 let standardError = "";
 const collectStandardError = (chunk: Buffer) => (standardError += chunk);
 const browserClosed = new Promise((resolvePromise) => browser.once("close", resolvePromise));
@@ -250,6 +257,7 @@ try {
   if (backgroundIds.size > 0) {
     throw new Error(`Background service workers did not start: ${[...backgroundIds].join(", ")}.`);
   }
+  verifySnapshot = true;
 } catch (error) {
   if (standardError && error instanceof Error) {
     error.message += `\nChromium stderr:\n${standardError}`;
@@ -271,7 +279,24 @@ try {
 
   browser.stderr.off("data", collectStandardError);
   browser.removeAllListeners();
-  rmSync(profileDirectory, { force: true, maxRetries: 10, recursive: true, retryDelay: 100 });
+  try {
+    if (verifySnapshot) {
+      assert.ok(closedGracefully, "Chrome did not flush its profile");
+      const directory = join(profileDirectory, "Default", "Sync Data", "LevelDB");
+      const files = readdirSync(directory).map(
+        (name) => new File([readFileSync(join(directory, name))], name),
+      );
+      const { groups, skipped, orphaned } = readGroups(await savedRecords(files));
+      assert.equal(skipped + orphaned, 0);
+      assert.deepEqual(
+        groups.map((group) => group.tabs.map((tab) => tab.url)),
+        [["https://second.test/", "https://first.test/"]],
+      );
+      console.log("Verified saved group order against Chrome's LevelDB snapshot.");
+    }
+  } finally {
+    rmSync(profileDirectory, { force: true, maxRetries: 10, recursive: true, retryDelay: 100 });
+  }
 }
 
 console.log(`Smoke-tested ${archives.length} unpacked extensions with ${basename(executable)}.`);
