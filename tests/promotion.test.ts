@@ -14,7 +14,7 @@ test("selection restricts the release surface", () => {
     "selected",
     "unknown",
     "tessera,copy-tab-urls",
-    "servicenow-advanced-service-view",
+    "unknown-package",
     null,
     true,
   ]) {

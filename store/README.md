@@ -2,16 +2,16 @@
 
 Updated 24 December 2026 for configurable site access and the release scope dropdown. Originally reviewed against [20572db](https://github.com/jenewland1999/browser-extensions/commit/20572db4d9237cd5acc04755f64abf084c28ea5e) on 15 December 2026 and updated on 16 December for independent promotion. This is a source and package review. Google decides acceptance. No item is approved for publication by this document.
 
-| Report, listing and review steps                                      | Decision before manual checks                                    |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [ServiceNow Advanced Service View](servicenow-advanced-service-view/) | Canary only. Needs authorised testing and branding review.       |
-| [Copy Tab URLs](copy-tab-urls/)                                       | Candidate. Verify clipboard focus and window isolation.          |
-| [Copy Page URL](copy-page-url/)                                       | Candidate. Check shortcut conflicts and fallback copying.        |
-| [npmjs to npmx](npmjs-to-npmx/)                                       | Conditional on route tests and branding review.                  |
-| [Page Screenshot](page-screenshot/)                                   | Candidate. Check output and cancellation on changing pages.      |
-| [Reading List Manager](reading-list-manager/)                         | Candidate. Verify a disposable backup and restore.               |
-| [Export Saved Groups](export-saved-groups/)                           | Hold until tested against a current private disposable snapshot. |
-| [Tessera](tessera/)                                                   | Candidate. Check keyboard workflows, quotas and attribution.     |
+| Report, listing and review steps                           | Decision before manual checks                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Advanced Service View](servicenow-advanced-service-view/) | GA candidate. Verify on an authorised test instance and provide reviewer access before unlisted submission. |
+| [Copy Tab URLs](copy-tab-urls/)                            | Candidate. Verify clipboard focus and window isolation.                                                     |
+| [Copy Page URL](copy-page-url/)                            | Candidate. Check shortcut conflicts and fallback copying.                                                   |
+| [npmjs to npmx](npmjs-to-npmx/)                            | Conditional on route tests and branding review.                                                             |
+| [Page Screenshot](page-screenshot/)                        | Candidate. Check output and cancellation on changing pages.                                                 |
+| [Reading List Manager](reading-list-manager/)              | Candidate. Verify a disposable backup and restore.                                                          |
+| [Export Saved Groups](export-saved-groups/)                | Hold until tested against a current private disposable snapshot.                                            |
+| [Tessera](tessera/)                                        | Candidate. Check keyboard workflows, quotas and attribution.                                                |
 
 ## Manual submission pack
 

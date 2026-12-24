@@ -1,6 +1,6 @@
-# ServiceNow Advanced Service View
+# Advanced Service View
 
-Open simple application services in advanced view on one ServiceNow instance. This independent tool is available in canary builds only.
+Open simple application services in advanced view on one configured HTTPS instance. This independent tool requires a compatible application service interface.
 
 ## Set up
 

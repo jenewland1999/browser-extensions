@@ -6,4 +6,5 @@ export const eligible = [
   "reading-list-manager",
   "export-saved-groups",
   "tessera",
+  "servicenow-advanced-service-view",
 ];

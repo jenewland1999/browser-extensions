@@ -1,9 +1,10 @@
 # Browser extensions privacy notice
 
-Prepared 16 December 2026 for the seven extensions below. Each extension works independently. Installing one does not install the others.
+Updated 24 December 2026 for the eight extensions below. Each extension works independently. Installing one does not install the others.
 
 ## What happens to your data
 
+- **Advanced Service View** stores the chosen HTTPS origin and feature switches locally. Chrome retains the site grant, redirect rules and script registrations. On that site the extension processes navigation URLs, record identifiers and page links to open the advanced view on the same site. The site receives the resulting requests. Use **Disable and forget** to remove the configuration and site access, then reload open tabs. This does not clear browser history or site logs.
 - **Copy Tab URLs** reads available addresses in the current window, including pending addresses. Opening the toolbar popup copies the list to your clipboard. It does not read existing clipboard contents.
 - **Copy Page URL** reads the address of the tab where you trigger it, optionally removes the query and writes the result to the clipboard. Both modes retain fragments. Its options page reads Chrome’s shortcut assignments.
 - **npmjs to npmx** stores your route choices in local Chrome storage. Automatic redirects are off for a fresh installation. If enabled, matching npmjs.com page visits open on [npmx.dev](https://npmx.dev/) instead. The destination receives your network request, including the path and query, and can read the fragment in the browser. Package names, usernames, organisation names and searches may be sensitive. Using the npmx keyword sends the submitted package or search via navigation even with automatic redirects off. Disable Redirects to stop automatic forwarding. The destination operates independently and controls its own records.
