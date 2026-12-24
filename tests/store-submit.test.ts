@@ -68,6 +68,7 @@ test("fail closed on identity, digest, upload, revision and status errors", asyn
     { ITEM_SLUG: "other" },
     { UNLISTED: "false" },
     { DELIVERY: "github-only" },
+    { SLUG: "servicenow-advanced-service-view", ITEM_SLUG: "servicenow-advanced-service-view" },
     { SLUG: "unknown-package", ITEM_SLUG: "unknown-package" },
     { DIGEST: "bad" },
     { REFRESH_TOKEN: "" },

@@ -5,10 +5,14 @@ import { zipSync, unzipSync, strFromU8, strToU8 } from "fflate";
 import { archives } from "./archive-spec.ts";
 import { parseStableTag, parseCanaryTag, compareVersions } from "./release-version.ts";
 
-import { eligible } from "./eligible.ts";
+import { eligible, storeEligible } from "./eligible.ts";
 export { eligible };
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const digest = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
+export function storeItems<T extends { slug: string }>(items: readonly T[]) {
+  return items.filter(({ slug }) => storeEligible.includes(slug));
+}
+
 export function selection(mode: unknown) {
   if (mode === "changed" || mode === "all") {
     return eligible;
@@ -191,6 +195,9 @@ export function promote({
     throw Error("Missing release selection");
   }
   const slugs = selection(mode);
+  if (inputs["delivery"] !== "github-only" && !slugs.some((slug) => storeEligible.includes(slug))) {
+    throw Error("This extension is GitHub-only. Select github-only for delivery.");
+  }
   const CANARY = candidateTag(git("tag", "--points-at", "HEAD").split("\n"));
   const candidate = parseCanaryTag(CANARY);
   const sha = git("rev-parse", "refs/tags/" + CANARY + "^{commit}");
@@ -206,8 +213,8 @@ export function promote({
   const summary = [
     "## " + CANARY + " · " + sha,
     "",
-    "| Extension | Release | ZIP SHA-256 |",
-    "| --- | --- | --- |",
+    "| Extension | Release | Delivery | ZIP SHA-256 |",
+    "| --- | --- | --- | --- |",
   ];
   for (const slug of slugs) {
     const markdown = git("show", sha + ":extensions/" + slug + "/CHANGELOG.md") + "\n";
@@ -233,14 +240,18 @@ export function promote({
     if (item) {
       matrix.push(writeItem(item, markdown));
     }
-    summary.push(`| ${slug} | ${item?.tag ?? "Unchanged"} | ${item?.hash ?? ""} |`);
+    const delivery = storeEligible.includes(slug) ? inputs["delivery"] : "github-only";
+    summary.push(
+      `| ${slug} | ${item?.tag ?? "Unchanged"} | ${item ? delivery : ""} | ${item?.hash ?? ""} |`,
+    );
   }
+  appendFileSync(GITHUB_OUTPUT, "store_items=" + JSON.stringify(storeItems(matrix)) + "\n");
   appendFileSync(GITHUB_OUTPUT, "items=" + JSON.stringify(matrix) + "\n");
   appendFileSync(GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 }
 if (import.meta.main) {
   if (process.argv[2] === "preview") {
-    for (const slug of eligible) {
+    for (const slug of storeEligible) {
       const markdown = readFileSync("extensions/" + slug + "/CHANGELOG.md", "utf8");
       const bytes = readFileSync("extensions/" + slug + "/dist/" + slug + ".zip");
       const item = planItem({ slug, sha: "preview", markdown, bytes, mode: "all" });

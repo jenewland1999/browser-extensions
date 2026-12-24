@@ -1,10 +1,10 @@
-# Advanced Service View
+# Advanced Service View for ServiceNow CMDB
 
-Open simple application services in advanced view on one configured HTTPS instance. This independent tool requires a compatible application service interface.
+Open simple application services in advanced view on one configured HTTPS instance. This independent tool works with compatible ServiceNow CMDB application service records. It is not affiliated with or endorsed by ServiceNow.
 
 ## Set up
 
-1. Unpack the ZIP, or run `pnpm --filter @browser-extensions/servicenow-advanced-service-view build` from the repository root and load the extension's `dist` folder at `chrome://extensions`.
+1. Download the versioned ZIP and SHA256SUMS from the matching [GitHub release](https://github.com/jenewland1999/browser-extensions/releases) tagged `servicenow-advanced-service-view@<version>`. Verify the checksum with `shasum -a 256 -c SHA256SUMS` and extract the ZIP to a permanent folder. Alternatively, run `pnpm --filter @browser-extensions/servicenow-advanced-service-view build` from the repository root and use the extension's `dist` folder. At `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the folder containing manifest.json. GitHub-only installations require manual updates. Verify each new ZIP, replace the folder contents and select **Reload**.
 2. Open the toolbar popup. By default no site is configured. Enter the HTTPS origin of an instance you are authorised to use, for example `https://instance.example.org`. Paths, ports, credentials and wildcards are rejected.
 3. Choose whether to rewrite matching links and handle in-page navigation. Select **Enable redirects** and review Chrome's site permission prompt.
 4. Reload open tabs. To change site, enter another origin and enable it. To reset, choose **Disable and forget**. Reload any existing tabs after changes because already injected scripts live until navigation.
