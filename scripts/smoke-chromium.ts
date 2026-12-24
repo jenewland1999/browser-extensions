@@ -1,6 +1,4 @@
 import { strict as assert } from "node:assert";
-import { readGroups } from "../extensions/export-saved-groups/src/groups.ts";
-import { savedRecords } from "../extensions/export-saved-groups/src/leveldb.ts";
 import { checkBrowser } from "./check-browser.ts";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -282,6 +280,11 @@ try {
   try {
     if (verifySnapshot) {
       assert.ok(closedGracefully, "Chrome did not flush its profile");
+      const dist = "../extensions/export-saved-groups/dist/";
+      const { readGroups }: typeof import("../extensions/export-saved-groups/src/groups.ts") =
+        await import(dist + "groups.js");
+      const { savedRecords }: typeof import("../extensions/export-saved-groups/src/leveldb.ts") =
+        await import(dist + "leveldb.js");
       const directory = join(profileDirectory, "Default", "Sync Data", "LevelDB");
       const files = readdirSync(directory).map(
         (name) => new File([readFileSync(join(directory, name))], name),
