@@ -3,7 +3,12 @@ import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { zipSync, unzipSync, strFromU8, strToU8 } from "fflate";
 import { archives } from "./archive-spec.ts";
-import { parseStableTag, parseCanaryTag, compareVersions } from "./release-version.ts";
+import {
+  calculateCanary,
+  parseStableTag,
+  parseCanaryTag,
+  compareVersions,
+} from "./release-version.ts";
 
 import { eligible, storeEligible } from "./eligible.ts";
 export { eligible };
@@ -205,8 +210,8 @@ export function promote({
     throw Error("Canary does not match workflow commit");
   }
   git("merge-base", "--is-ancestor", sha, "origin/main");
-  if (Number(git("rev-list", "--count", sha)) !== candidate.ordinal) {
-    throw Error("Unexpected canary ordinal");
+  if (calculateCanary(sha).tag !== CANARY) {
+    throw Error("Unexpected canary tag");
   }
   const source = release(CANARY, true);
   const matrix = [];
