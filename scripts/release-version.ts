@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { eligible } from "./eligible.ts";
 
 const versionPart = "(0|[1-9]\\d*)";
 const stableTagPattern = new RegExp(`^v${versionPart}\\.${versionPart}\\.${versionPart}$`);
@@ -50,9 +51,6 @@ export function parseCanaryTag(tag: string) {
   }
 
   const { major, minor, patch, ordinal } = parseNumericParts(match, 4);
-  if (ordinal < 1) {
-    throw new Error("Canary number must be greater than zero.");
-  }
 
   return {
     tag,
@@ -135,17 +133,35 @@ function tagExists(tag: string) {
   throw new Error(`Unable to inspect tag ${tag}.`);
 }
 
-function stableTagsMergedInto(ref: string) {
-  const output = git(["tag", "--merged", ref]);
-  if (!output) {
-    return [];
+function stableRelease(tag: string) {
+  if (stableTagPattern.test(tag)) {
+    return parseStableTag(tag);
   }
+  const [slug, version, extra] = tag.split("@");
+  if (
+    !slug ||
+    !eligible.includes(slug) ||
+    extra !== undefined ||
+    !stableTagPattern.test("v" + version)
+  ) {
+    return undefined;
+  }
+  return { ...parseStableTag("v" + version), tag };
+}
 
-  return output
+// Only published canaries in this version series consume a number. Exclude the
+// candidate itself so retrying a successful run derives exactly the same tag.
+function nextOrdinal(sha: string, version: string) {
+  const tags = git(["tag", "--merged", sha + "^", "--list", "v" + version + "-canary.*"]);
+  const last = tags
     .split("\n")
-    .filter((tag) => stableTagPattern.test(tag))
-    .map(parseStableTag)
-    .sort(compareVersions);
+    .filter((tag) => canaryTagPattern.test(tag))
+    .map(parseCanaryTag)
+    .reduce((max, tag) => Math.max(max, tag.ordinal), -1);
+  if (last === Number.MAX_SAFE_INTEGER) {
+    throw Error("Canary number exceeds the safe integer limit.");
+  }
+  return last + 1;
 }
 
 function commitsBetween(fromTag: string, toRef: string) {
@@ -174,22 +190,38 @@ function existingTag(tag: string, sha: string) {
   return true;
 }
 
-function calculateCanary(ref: string) {
+export function calculateCanary(ref: string) {
   const sha = git(["rev-parse", `${ref}^{commit}`]);
-  const tags = stableTagsMergedInto(sha);
-  // A retry after promotion must use the original baseline.
-  const latest = tags.at(-1);
-  const promoted =
-    latest !== undefined && git(["rev-parse", `refs/tags/${latest.tag}^{commit}`]) === sha;
-  const previous = tags.at(promoted ? -2 : -1);
+  const current = git(["tag", "--points-at", sha]).split("\n");
+  const prior = current.filter((name) => canaryTagPattern.test(name));
+  // Old immutable tags used the total commit count and only shared vX.Y.Z
+  // baselines. Reproduce that calculation only when verifying such a tag.
+  const existingOrdinal =
+    prior.length === 1 && prior[0] ? parseCanaryTag(prior[0]).ordinal : undefined;
+  const legacy =
+    existingOrdinal !== undefined && existingOrdinal === Number(git(["rev-list", "--count", sha]));
+  const releases = git(["tag", "--merged", sha])
+    .split("\n")
+    .filter((tag) => !current.includes(tag) && (!legacy || stableTagPattern.test(tag)))
+    .map(stableRelease)
+    .filter((release) => release !== undefined)
+    .sort(compareVersions);
+  // A second extension catching up to the same GA must not restart the
+  // browser build number or lose features since the first release.
+  const highest = releases.at(-1);
+  const [previous] = releases
+    .filter((release) => release.version === highest?.version)
+    .map((release) => ({
+      ...release,
+      distance: Number(git(["rev-list", "--count", release.tag + ".." + sha])),
+    }))
+    .sort((a, b) => b.distance - a.distance);
   if (!previous) {
     throw new Error("No previous stable tag is reachable from the release commit.");
   }
-  const commits = commitsBetween(previous.tag, ref);
-  const canaryNumber = Number(git(["rev-list", "--count", ref]));
-  const browserOrdinal = Number(git(["rev-list", "--count", `${previous.tag}..${ref}`]));
-
-  if (commits.length === 0 || browserOrdinal < 1) {
+  const commits = commitsBetween(previous.tag, sha);
+  const browserOrdinal = previous.distance;
+  if (browserOrdinal < 1) {
     throw new Error(`${ref} contains no commits after ${previous.tag}.`);
   }
   if (browserOrdinal > maximumChromeVersionPart) {
@@ -199,18 +231,14 @@ function calculateCanary(ref: string) {
   const bump = recommendedBump(commits);
   const next = incrementVersion(previous, bump);
   const version = `${next.major}.${next.minor}.${next.patch}`;
+  const canaryNumber = legacy ? existingOrdinal : nextOrdinal(sha, version);
   const versionName = `${version}-canary.${canaryNumber}`;
-
   const tag = `v${versionName}`;
-  // A later promotion of an ancestor may change the computed version on retry.
-  const prior = git(["tag", "--points-at", sha])
-    .split("\n")
-    .filter((name) => canaryTagPattern.test(name));
   if (prior.some((name) => name !== tag)) {
     throw new Error(`Commit already has a different canary: ${prior.join(", ")}`);
   }
   const existing = existingTag(tag, sha);
-  if (promoted && !existing) {
+  if (!existing && current.some((name) => stableRelease(name))) {
     throw new Error("Cannot publish a new canary for a stable commit.");
   }
   return {

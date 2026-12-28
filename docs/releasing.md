@@ -19,7 +19,9 @@ flowchart TD
   D --> E
 ```
 
-A push to main tests and packages every workspace. The canary prerelease contains all eight ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The tag uses the existing shared Conventional Commit baseline and a unique commit count. The shared version prefix is a channel identifier. Production versions advance independently. Keep release immutability enabled. A retry checks all GitHub asset digests and refuses conflicting tags or drafts.
+A push to main tests and packages every workspace. The canary prerelease contains all eight ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The shared canary starts at the highest reachable stable version across the extensions and historical repository releases. Conventional Commits determine the next patch, minor or major version. Each new version starts at `canary.0` and advances once per tagged build. For example, after releasing 1.4.0, two fixes produce `v1.4.1-canary.0` and `v1.4.1-canary.1`. A subsequent feature starts `v1.5.0-canary.0`.
+
+Chrome’s numeric manifest version uses the stable baseline and the number of commits since that release. This keeps builds increasing when the display counter resets. Another extension reaching the same version does not reset the baseline. Stable versions remain independent. Keep release immutability enabled. A retry checks all GitHub asset digests and refuses conflicting tags or drafts.
 
 ## Independent production releases
 

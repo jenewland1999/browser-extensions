@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -39,6 +39,8 @@ test("parses stable and canary tags", () => {
     minor: 2,
     patch: 3,
   });
+  assert.equal(parseCanaryTag("v2.0.0-canary.0").ordinal, 0);
+  assert.throws(() => parseCanaryTag("v2.0.0-canary.00"));
   assert.equal(parseCanaryTag("v2.0.0-canary.14").stableTag, "v2.0.0");
   assert.equal(parseCanaryTag("v2.0.0-canary.65536").ordinal, 65_536);
   assert.throws(() => parseCanaryTag("v2.0.0-beta.1"), /Invalid canary tag/);
@@ -99,42 +101,52 @@ test("validates release build metadata and asset names", () => {
   );
 });
 
-test("calculates and verifies a canary from git history", () => {
-  const directory = mkdtempSync(join(tmpdir(), "browser-extensions-release-"));
-  const run = (command: string, arguments_: string[]) =>
-    execFileSync(command, arguments_, { cwd: directory, encoding: "utf8", stdio: "pipe" });
-
-  try {
-    run("git", ["init", "--initial-branch=main"]);
-    run("git", ["config", "user.name", "Release Test"]);
-    run("git", ["config", "user.email", "release-test@example.com"]);
-    run("git", ["config", "commit.gpgSign", "false"]);
-    run("git", ["config", "tag.gpgSign", "false"]);
-    run("git", ["commit", "--allow-empty", "-m", "chore: establish baseline"]);
-    run("git", ["tag", "v1.2.3"]);
-    run("git", ["commit", "--allow-empty", "-m", "fix: correct redirect"]);
-    run("git", ["commit", "--allow-empty", "-m", "feat: add workspace groups"]);
-
-    const canary = outputMap(
-      run(process.execPath, [releaseVersionScript, "canary", "--ref", "HEAD"]),
+function releaseHistory(t: import("node:test").TestContext) {
+  const directory = mkdtempSync(join(tmpdir(), "canary-series-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: directory, encoding: "utf8" }).trim();
+  const commit = (message: string) => git("commit", "--allow-empty", "-m", message);
+  const tag = (name: string) => git("tag", name);
+  const calculate = () =>
+    outputMap(
+      execFileSync(process.execPath, [releaseVersionScript, "canary"], {
+        cwd: directory,
+        encoding: "utf8",
+      }),
     );
-    assert.equal(canary["existing"], "false");
-    assert.equal(canary["tag"], "v1.3.0-canary.3");
-    assert.equal(canary["browser_version"], "1.2.3.2");
+  git("init", "--initial-branch=main");
+  git("config", "user.name", "Test");
+  git("config", "user.email", "test@example.org");
+  git("config", "commit.gpgSign", "false");
+  git("config", "tag.gpgSign", "false");
+  return { directory, git, commit, tag, calculate };
+}
 
-    const retryCanary = () =>
-      outputMap(run(process.execPath, [releaseVersionScript, "canary", "--ref", "HEAD"]));
-    run("git", ["tag", "v1.4.0-canary.3"]);
-    assert.throws(retryCanary, /different canary/);
-    run("git", ["tag", "-d", "v1.4.0-canary.3"]);
-    run("git", ["tag", canary["tag"], "HEAD^"]);
-    assert.throws(retryCanary, /different commit/);
-    run("git", ["tag", "-d", canary["tag"]]);
-    run("git", ["tag", canary["tag"]]);
-    assert.deepEqual(retryCanary(), { ...canary, existing: "true" });
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+test("calculates and verifies a canary from git history", (t) => {
+  const { git, commit, tag, calculate } = releaseHistory(t);
+  commit("chore: establish baseline");
+  tag("v1.2.3");
+  commit("fix: correct redirect");
+  commit("feat: add workspace groups");
+  const canary = calculate();
+  assert.equal(canary["existing"], "false");
+  assert.equal(canary["tag"], "v1.3.0-canary.0");
+  assert.equal(canary["browser_version"], "1.2.3.2");
+
+  tag("v1.4.0-canary.3");
+  assert.throws(calculate, /different canary/);
+  git("tag", "-d", "v1.4.0-canary.3");
+  git("switch", "-c", "unrelated", "HEAD^");
+  commit("feat: unrelated");
+  tag(canary["tag"]);
+  git("switch", "main");
+  assert.throws(calculate, /different commit/);
+  git("tag", "-d", canary["tag"]);
+  tag(canary["tag"]);
+  assert.deepEqual(calculate(), { ...canary, existing: "true" });
+  tag("v1.3.0");
+  assert.deepEqual(calculate(), { ...canary, existing: "true" });
 });
 
 test("only accepts complete, published releases with matching type and digests", (t) => {
@@ -173,4 +185,54 @@ test("only accepts complete, published releases with matching type and digests",
   }
   writeFileSync(join(directory, "SHA256SUMS"), "changed");
   assert.throws(() => verify({}), /SHA256SUMS/);
+});
+
+test("canaries reset per version and follow independent stable releases", (t) => {
+  const { directory, git, commit, tag, calculate } = releaseHistory(t);
+  commit("chore: initial");
+  tag("v1.3.0");
+  commit("feat: new feature");
+  tag("v1.4.0-canary.2");
+  tag("copy-page-url@1.4.0");
+  tag("unrelated@99.0.0");
+  commit("build: tooling");
+  tag("v1.4.0-canary.3");
+  assert.equal(calculate()["tag"], "v1.4.0-canary.3");
+  commit("fix: reset counter");
+  const first = calculate();
+  assert.equal(first["tag"], "v1.4.1-canary.0");
+  assert.equal(first["browser_version"], "1.4.0.2");
+  tag("v1.4.1-canary.0");
+  assert.deepEqual(calculate(), { ...first, existing: "true" });
+  tag("tessera@1.4.0");
+  commit("fix: follow-up");
+  const second = calculate();
+  assert.equal(second["tag"], "v1.4.1-canary.1");
+  assert.equal(second["browser_version"], "1.4.0.3");
+  const script = fileURLToPath(new URL("../scripts/canary-notes.ts", import.meta.url));
+  execFileSync(process.execPath, [script], {
+    cwd: directory,
+    env: {
+      ...process.env,
+      RELEASE_TAG: second["tag"],
+      RELEASE_SHA: git("rev-parse", "HEAD"),
+      PREVIOUS_STABLE_TAG: second["previous_stable_tag"],
+      RELEASE_ASSET_DIRECTORY: directory,
+    },
+  });
+  const notes = readFileSync(join(directory, "CHANGELOG.md"), "utf8");
+  assert.match(notes, /Changes since v1\.4\.1-canary\.0/);
+  assert.match(notes, /fix: follow-up/);
+  assert.doesNotMatch(notes, /fix: reset counter/);
+  tag("v1.4.1-canary.1");
+  tag("tessera@1.4.1");
+  assert.equal(calculate()["tag"], "v1.4.1-canary.1");
+  commit("fix: next patch");
+  assert.equal(calculate()["tag"], "v1.4.2-canary.0");
+  tag("v1.4.2-canary.0");
+  commit("feat: new interface");
+  assert.equal(calculate()["tag"], "v1.5.0-canary.0");
+  tag("v1.5.0-canary.0");
+  commit("feat!: incompatible change");
+  assert.equal(calculate()["tag"], "v2.0.0-canary.0");
 });

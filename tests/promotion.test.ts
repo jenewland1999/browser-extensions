@@ -64,6 +64,7 @@ test("only the seven Store extensions reach Google in bulk and individual releas
   assert.doesNotMatch(submit, /needs\.plan\.outputs\.items/);
 });
 test("requires exactly one canary at the dispatch commit", () => {
+  assert.equal(candidateTag(["v1.4.1-canary.0"]), "v1.4.1-canary.0");
   const tag = "v1.4.0-canary.47";
   assert.equal(candidateTag(["tessera@1.4.0", tag]), tag);
   assert.throws(() => candidateTag([]));
