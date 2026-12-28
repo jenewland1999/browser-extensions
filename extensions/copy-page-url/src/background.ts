@@ -31,7 +31,17 @@ async function checkShortcuts() {
     (name) => !commands.some((command) => command.name === name && command.shortcut),
   );
   const title = missing.length
-    ? "Assign " + missing.join(" and ") + " at chrome://extensions/shortcuts"
+    ? "Assign " +
+      missing
+        .map(
+          (name) =>
+            commands.find((command) => command.name === name)?.description ||
+            (name === "copy-url"
+              ? "Copy page URL without the query string"
+              : "Copy page URL with the query string"),
+        )
+        .join(" and ") +
+      " at chrome://extensions/shortcuts"
     : "Copy Page URL";
   await chrome.action.setTitle({ title });
   await chrome.action.setBadgeText({ text: missing.length ? "?" : "" });

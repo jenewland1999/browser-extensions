@@ -74,7 +74,7 @@ fileInput.addEventListener("change", async () => {
     if (file.size > MAX_IMPORT_FILE_BYTES) {
       throw new Error("Import files must be 10 MB or smaller.");
     }
-    const entries = parseBookmarksHtml(await file.text());
+    const { entries, total: linkCount } = parseBookmarksHtml(await file.text());
     const existingUrls = new Set((await chrome.readingList.query({})).map((item) => item.url));
     const additions = entries.filter((entry) => !existingUrls.has(entry.url));
     const results = await settleWithConcurrency(
@@ -87,8 +87,8 @@ fileInput.addEventListener("change", async () => {
     const failed = results.length - imported;
     const message =
       entries.length === 0
-        ? "No valid web links found in that file."
-        : `Imported ${imported}; skipped ${entries.length - additions.length}; failed ${failed}.`;
+        ? `No valid web links found. Skipped ${linkCount}.`
+        : `Imported ${imported}; skipped ${linkCount - additions.length}; failed ${failed}.`;
     const refreshError = await refreshItems();
     showStatus(
       refreshError ? `${message} ${refreshError}` : message,
@@ -118,7 +118,7 @@ exportButton.addEventListener("click", async () => {
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
     }
 
-    showStatus(`Exported ${items.length} ${items.length === 1 ? "item" : "items"}.`);
+    showStatus(`Download requested for ${items.length} ${items.length === 1 ? "item" : "items"}.`);
   } catch (error) {
     showStatus(error instanceof Error ? error.message : "Export failed.", true);
   } finally {
@@ -139,13 +139,21 @@ deleteButton.addEventListener("click", async () => {
     setBusy(false);
     return;
   }
-  if (
-    items.length === 0 ||
-    !window.confirm(
-      `Clear all ${items.length} ${items.length === 1 ? "item" : "items"} from Chrome Reading List? This can affect synced devices and cannot be undone.`,
-    )
-  ) {
+  if (!items.length) {
     setBusy(false);
+    return;
+  }
+  const dialog = requireElement<HTMLDialogElement>("dialog");
+  requireElement("#clear-question").textContent =
+    `Clear all ${items.length} ${items.length === 1 ? "item" : "items"} from Chrome Reading List? This can affect synced devices and cannot be undone.`;
+  dialog.returnValue = "cancel";
+  await new Promise<void>((resolve) => {
+    dialog.addEventListener("close", () => resolve(), { once: true });
+    dialog.showModal();
+  });
+  if (dialog.returnValue !== "clear") {
+    setBusy(false);
+    deleteButton.focus();
     return;
   }
 
@@ -169,6 +177,7 @@ deleteButton.addEventListener("click", async () => {
     showStatus(error instanceof Error ? error.message : "Could not clear the Reading List.", true);
   } finally {
     setBusy(false);
+    importButton.focus();
   }
 });
 

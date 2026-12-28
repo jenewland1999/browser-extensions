@@ -862,6 +862,10 @@ a:focus-visible {
 }
 
 .tile-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 13px;
@@ -1094,7 +1098,7 @@ body.sorting * {
 
 .panel {
   position: fixed;
-  z-index: 30;
+  z-index: 41;
   top: 12px;
   right: 12px;
   bottom: 12px;
@@ -3369,4 +3373,9 @@ legend {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }

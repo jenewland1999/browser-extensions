@@ -12,6 +12,7 @@ import {
   getCaptureTilePhase,
   getScaledCaptureTile,
   validateFullPage,
+  outputScale,
   normalizeSettings,
   validateCanvasDimensions,
   validatePageMetrics,
@@ -72,8 +73,8 @@ test("creates full-page tiles including partial edges", () => {
     tiles.map(({ y, height, scrollY, sourceY }) => ({ y, height, scrollY, sourceY })),
     [
       { y: 0, height: 700, scrollY: 0, sourceY: 0 },
-      { y: 700, height: 700, scrollY: 700, sourceY: 0 },
-      { y: 1400, height: 100, scrollY: 800, sourceY: 600 },
+      { y: 700, height: 400, scrollY: 700, sourceY: 0 },
+      { y: 1100, height: 400, scrollY: 800, sourceY: 300 },
     ],
   );
 });
@@ -95,7 +96,7 @@ test("keeps scaled tile edges continuous", () => {
     assert.ok(previous && current);
     assert.equal(previous.destinationY + previous.destinationHeight, current.destinationY);
   }
-  assert.equal(scaledTiles[2]?.destinationHeight, 1_146);
+  assert.equal(scaledTiles.at(-1)!.destinationY + scaledTiles.at(-1)!.destinationHeight, 3975);
   const first = tiles[0];
   assert.ok(first);
   assert.throws(() => getScaledCaptureTile(first, 0), /Invalid screenshot scale/);
@@ -128,9 +129,8 @@ function createViewportElement({
 }) {
   let styleAttribute = style;
   const attributes = new Set(style === null ? [] : ["style"]);
-  const dataset = Object.create(null);
+
   const element = {
-    dataset,
     computedStyle: { position, top, bottom, left, right },
     style: {
       setProperty(name: string, value: string, priority: string) {
@@ -155,7 +155,7 @@ function createViewportElement({
     },
     hasAttribute(name: string) {
       if (name === "data-page-screenshot-hidden") {
-        return dataset.pageScreenshotHidden !== undefined;
+        return styleAttribute?.includes("opacity: 0 !important") ?? false;
       }
       return attributes.has(name);
     },
@@ -211,7 +211,7 @@ test("handles viewport elements on all edges and restores their styles", () => {
     rect: { top: 56, bottom: 800, left: 0, right: 240, height: 744 },
   });
   const right = createViewportElement({
-    position: "sticky",
+    position: "fixed",
     top: "0px",
     bottom: "0px",
     left: "auto",
@@ -245,7 +245,7 @@ test("handles viewport elements on all edges and restores their styles", () => {
   try {
     setViewportElementsForCapture("first");
     assert.equal(top.hasAttribute("data-page-screenshot-hidden"), false);
-    assert.equal(stickyTop.hasAttribute("data-page-screenshot-hidden"), false);
+    assert.match(stickyTop.getAttribute("style") ?? "", /inset: auto !important/);
     assert.equal(bottom.hasAttribute("data-page-screenshot-hidden"), true);
     assert.equal(left.hasAttribute("data-page-screenshot-hidden"), false);
     assert.equal(offsetLeftRail.hasAttribute("data-page-screenshot-hidden"), false);
@@ -254,7 +254,7 @@ test("handles viewport elements on all edges and restores their styles", () => {
 
     setViewportElementsForCapture("middle");
     assert.equal(top.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(stickyTop.hasAttribute("data-page-screenshot-hidden"), true);
+    assert.match(stickyTop.getAttribute("style") ?? "", /inset: auto !important/);
     assert.equal(bottom.hasAttribute("data-page-screenshot-hidden"), true);
     assert.equal(left.hasAttribute("data-page-screenshot-hidden"), true);
     assert.equal(offsetLeftRail.hasAttribute("data-page-screenshot-hidden"), true);
@@ -262,7 +262,7 @@ test("handles viewport elements on all edges and restores their styles", () => {
 
     setViewportElementsForCapture("last");
     assert.equal(top.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(stickyTop.hasAttribute("data-page-screenshot-hidden"), true);
+    assert.match(stickyTop.getAttribute("style") ?? "", /inset: auto !important/);
     assert.equal(bottom.hasAttribute("data-page-screenshot-hidden"), false);
     assert.equal(bottom.getAttribute("style"), "background: black");
     assert.equal(left.hasAttribute("data-page-screenshot-hidden"), true);
@@ -301,7 +301,7 @@ test("rejects invalid page metrics before creating tiles", () => {
 test("rejects oversized pages before capture without truncating them", () => {
   const metrics = {
     width: 1280,
-    height: captureLimits.maxFullPageHeight + 5_000,
+    height: captureLimits.maxTiles * 800,
     viewportWidth: 1280,
     viewportHeight: 800,
     scrollX: 0,
@@ -310,8 +310,17 @@ test("rejects oversized pages before capture without truncating them", () => {
   for (const height of [9999, 10000]) {
     assert.doesNotThrow(() => validateFullPage({ ...metrics, height }));
   }
-  assert.throws(() => validateFullPage({ ...metrics, height: 10001 }), /10,001.*10,000.*Viewport/);
-  assert.throws(() => validateFullPage(metrics), /15,000/);
+  assert.doesNotThrow(() => validateFullPage(metrics));
+  assert.throws(() => validateFullPage({ ...metrics, height: metrics.height + 1 }), /96.*Viewport/);
+  const retina = { ...metrics, width: 843, height: 10000 };
+  const scale = outputScale(retina, 3, "png");
+  assert.ok(scale > 2 && scale < 3);
+  validateCanvasDimensions(Math.round(843 * scale), Math.round(10000 * scale));
+  assert.ok(outputScale(retina, 3, "webp") <= 16383 / 10000);
+  const tile = createCaptureTiles(retina).at(-1)!;
+  const scaled = getScaledCaptureTile(tile, 3, scale);
+  assert.equal(scaled.sourceHeight, tile.height * 3);
+  assert.equal(scaled.destinationY + scaled.destinationHeight, Math.round(10000 * scale));
   assert.throws(() => validateFullPage({ ...metrics, height: NaN }), /Invalid page height/);
 });
 
@@ -419,6 +428,6 @@ test("normalizes screenshot settings", () => {
 });
 
 test("declares shortcuts for both capture types", () => {
-  assert.equal(manifest.commands["capture-viewport"].suggested_key.mac, "Command+Shift+1");
-  assert.equal(manifest.commands["capture-full-page"].suggested_key.mac, "Command+Shift+2");
+  assert.equal(manifest.commands["capture-viewport"].suggested_key.mac, "MacCtrl+Shift+1");
+  assert.equal(manifest.commands["capture-full-page"].suggested_key.mac, "MacCtrl+Shift+2");
 });

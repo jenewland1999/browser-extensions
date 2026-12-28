@@ -236,3 +236,25 @@ button strong {
 #status.error {
   color: var(--danger);
 }
+
+dialog {
+  width: min(300px, 90vw);
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+dialog button {
+  display: block;
+  text-align: center;
+  margin-top: 8px;
+}
+
+dialog .danger {
+  color: var(--danger);
+}

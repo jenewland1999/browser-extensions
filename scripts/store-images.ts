@@ -34,7 +34,7 @@ export async function captureListing(
   if (extension === "reading-list-manager") {
     const result = await run(`(async()=>{
  const {parseBookmarksHtml}=await import("./export.js");
- const items=parseBookmarksHtml('<a href="https://example.org/">Example</a><a href="/relative">Relative</a><a href="javascript:void(0)">Invalid</a>');
+ const {entries:items}=parseBookmarksHtml('<a href="https://example.org/">Example</a><a href="/relative">Relative</a><a href="javascript:void(0)">Invalid</a>');
  if(items.length!==1 || items[0].title!=="Example") return false;
  for(let i=0;i<3;i++) await chrome.readingList.addEntry({url:"https://example.org/"+i,title:"Example "+i,hasBeenRead:i===0});
  return true;

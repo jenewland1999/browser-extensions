@@ -327,8 +327,14 @@ test("uses a reviewed import dialog and independent export switches", async () =
     readFile("dist/newtab.js", "utf8"),
     readFile("dist/newtab.css", "utf8"),
   ]);
-  assert.match(html, /id="export-items" type="checkbox" role="switch" checked/);
-  assert.match(html, /id="export-settings" type="checkbox" role="switch" checked/);
+  assert.match(
+    html,
+    /id="export-items"\s+autocomplete="off"\s+type="checkbox"\s+role="switch"\s+checked/,
+  );
+  assert.match(
+    html,
+    /id="export-settings"\s+autocomplete="off"\s+type="checkbox"\s+role="switch"\s+checked/,
+  );
   assert.match(html, /id="import-data"/);
   assert.match(html, /id="import-dialog"/);
   const importDropZone = html.match(/<div\s+[^>]*id="import-drop-zone"[^>]*>/)?.[0] ?? "";
@@ -382,7 +388,7 @@ test("uses a reviewed import dialog and independent export switches", async () =
   assert.match(script, /import-tree-url/);
   assert.match(script, /importCandidateData/);
   assert.match(script, /This replaces all groups and links currently in your grid\./);
-  assert.match(script, /countImportSections\(sections\)/);
+  assert.match(script, /formatImportNodeSummary\(sections\)/);
   assert.match(script, /This JSON is not a Tessera or Structured Start Tab export/);
 });
 

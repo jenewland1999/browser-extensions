@@ -63,7 +63,10 @@ test("warns about missing commands and resets feedback independently per tab", a
   );
   await listeners.install();
   assert.equal(badges.at(-1)?.text, "?");
-  assert.match(titles.at(-1) ?? "", /copy-full-url.*chrome:\/\/extensions\/shortcuts/);
+  assert.match(
+    titles.at(-1) ?? "",
+    /Copy page URL with the query string.*chrome:\/\/extensions\/shortcuts/,
+  );
   commands[1].shortcut = "⌘⇧Y";
   await listeners.startup();
   assert.equal(badges.at(-1)?.text, "");

@@ -657,6 +657,7 @@ function openPanel(id?: string): void {
       lastSectionId = findParentSection(data.sections, id)?.id ?? lastSectionId;
     }
   }
+  panel.inert = false;
   panel.classList.add("open");
   document.body.classList.add("inspector-open");
   panel.setAttribute("aria-hidden", "false");
@@ -666,6 +667,10 @@ function openPanel(id?: string): void {
 }
 
 function closePanel(): void {
+  if (panel.contains(document.activeElement)) {
+    settingsButton.focus();
+  }
+  panel.inert = true;
   panel.classList.remove("open");
   document.body.classList.remove("inspector-open");
   panel.setAttribute("aria-hidden", "true");
@@ -1127,15 +1132,21 @@ function renderGuide(welcome: HTMLElement): void {
   if (!step) {
     return;
   }
+  welcome.querySelector<HTMLElement>(".welcome-copy")!.inert = true;
   guide.hidden = false;
   guide.innerHTML = `
     <div class="guide-progress">${GUIDE_STEPS.map((_, index) => `<span class="${index <= guideStep ? "active" : ""}"></span>`).join("")}</div>
     <div class="guide-layout"><div class="guide-demo demo-${step.diagram}">${renderGuideDiagram(step.diagram)}</div><div class="guide-copy"><div class="guide-icon">${icon(step.icon, 20)}</div><p class="eyebrow">${step.eyebrow}</p><h2>${step.title}</h2><p>${step.body}</p></div></div>
     <div class="guide-actions"><button class="quiet-button" data-guide="skip" type="button">Skip guide</button><div><button class="secondary-button" data-guide="back" type="button"${guideStep === 0 ? " disabled" : ""}>Back</button><button class="primary-button" data-guide="next" type="button">${guideStep === GUIDE_STEPS.length - 1 ? "Start building" : "Next"}</button></div></div>`;
+  const next = guide.querySelector<HTMLButtonElement>("[data-guide=next]")!;
+  next.setAttribute("aria-describedby", "guide-description");
+  guide.querySelector(".guide-copy")!.id = "guide-description";
+  next.focus();
   guide.querySelector<HTMLButtonElement>("[data-guide='skip']")?.addEventListener("click", () => {
     completeOnboarding();
     guideStep = -1;
     render();
+    canvas.querySelector<HTMLButtonElement>("[data-empty=link]")?.focus();
   });
   guide.querySelector<HTMLButtonElement>("[data-guide='back']")?.addEventListener("click", () => {
     guideStep -= 1;
@@ -1144,7 +1155,9 @@ function renderGuide(welcome: HTMLElement): void {
   guide.querySelector<HTMLButtonElement>("[data-guide='next']")?.addEventListener("click", () => {
     if (guideStep === GUIDE_STEPS.length - 1) {
       completeOnboarding();
+      guideStep = -1;
       addSection();
+      panel.querySelector<HTMLInputElement>("input[name=name]")?.focus();
     } else {
       guideStep += 1;
       renderGuide(welcome);
@@ -2246,11 +2259,37 @@ function parseImportedSettings(input: unknown, sections: SectionNode[]): StartPa
   return parseImport({ ...source, version: 1, sections });
 }
 
+function checkImportDepth(nodes: unknown, key: "children" | "content", depth = 1): void {
+  if (!Array.isArray(nodes) || !nodes.length) {
+    return;
+  }
+  if (depth > MAX_DEPTH) {
+    throw new Error(
+      `This backup exceeds the ${MAX_DEPTH}-level limit. Move nested items up before importing to avoid losing data.`,
+    );
+  }
+  for (const node of nodes) {
+    checkImportDepth(asRecord(node)?.[key], key, depth + 1);
+  }
+}
+
+function hasPlaceholder(nodes: Node[]): boolean {
+  return nodes.some((node) =>
+    node.type === "link" ? node.url === "https://" : hasPlaceholder(node.children),
+  );
+}
+
 function inspectImport(input: unknown, fileName: string): ImportCandidate {
   const source = identifyImportSource(input);
   const inputRecord = asRecord(input);
   const hasSections =
     Array.isArray(input) || (inputRecord !== undefined && "sections" in inputRecord);
+  if (hasSections) {
+    checkImportDepth(
+      Array.isArray(input) ? input : inputRecord?.["sections"],
+      Array.isArray(input) ? "content" : "children",
+    );
+  }
   const sections = hasSections ? parseImportedSections(input) : undefined;
   const settingsSource = importSettingsSource(input);
   let settings: TesseraSettings | undefined;
@@ -2451,10 +2490,13 @@ function showImportCandidate(candidate: ImportCandidate): void {
   importFileName.textContent = candidate.fileName;
   const parts = [];
   if (candidate.sections !== undefined) {
-    parts.push(
-      `${countImportSections(candidate.sections)} groups · ${countImportLinks(candidate.sections)} links`,
-    );
-    importItemsCount.textContent = `${countImportSections(candidate.sections)} groups · ${countImportLinks(candidate.sections)} links`;
+    const summary = formatImportNodeSummary(candidate.sections);
+    parts.push(summary);
+    importItemsCount.textContent =
+      summary +
+      (hasPlaceholder(candidate.sections)
+        ? " · Missing or unsupported URLs will use https:// placeholders."
+        : "");
     renderImportItemsPreview(candidate.sections);
   }
   if (candidate.settings) {
@@ -2569,7 +2611,7 @@ async function importCandidateData(
   data = selection.settings ? { ...candidate.settings!, sections } : { ...data, sections };
   const imported = [];
   if (selection.items) {
-    imported.push(`${countImportSections(sections)} groups`);
+    imported.push(formatImportNodeSummary(sections));
   }
   if (selection.settings) {
     imported.push("app settings");
@@ -2806,6 +2848,9 @@ deleteSelectedButton.addEventListener("click", () => {
 });
 requireElement<HTMLButtonElement>("#close-panel").addEventListener("click", closePanel);
 canvas.addEventListener("click", (event) => {
+  if (!canvas.contains(event.target as Element)) {
+    return;
+  }
   if (!panel.classList.contains("open") || document.body.classList.contains("inspector-docked")) {
     return;
   }

@@ -145,7 +145,7 @@
 
     <main id="canvas" class="canvas" aria-label="Start page sections"></main>
 
-    <aside id="panel" class="panel" aria-label="Settings" aria-hidden="true">
+    <aside id="panel" inert class="panel" aria-label="Settings" aria-hidden="true">
       <div class="panel-header">
         <div>
           <p class="eyebrow">Inspector</p>
@@ -364,14 +364,20 @@
             <h3>Export</h3>
             <label class="field switch-field">
               <span>Groups and links</span>
-              <input id="export-items" type="checkbox" role="switch" checked />
+              <input id="export-items" autocomplete="off" type="checkbox" role="switch" checked />
               <span class="switch-track" aria-hidden="true"
                 ><span class="switch-thumb"></span
               ></span>
             </label>
             <label class="field switch-field">
               <span>App settings</span>
-              <input id="export-settings" type="checkbox" role="switch" checked />
+              <input
+                id="export-settings"
+                autocomplete="off"
+                type="checkbox"
+                role="switch"
+                checked
+              />
               <span class="switch-track" aria-hidden="true"
                 ><span class="switch-thumb"></span
               ></span>
