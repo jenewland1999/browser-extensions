@@ -1,6 +1,6 @@
 # Browser extensions privacy notice
 
-Updated 24 December 2026 for the eight extensions below. Each extension works independently. Installing one does not install the others.
+Updated 30 December 2026 for the seven extensions below. Each extension works independently. Installing one does not install the others.
 
 ## What happens to your data
 
@@ -10,7 +10,6 @@ Updated 24 December 2026 for the eight extensions below. Each extension works in
 - **npmjs to npmx** stores your route choices in local Chrome storage. Automatic redirects are off for a fresh installation. If enabled, matching npmjs.com page visits open on [npmx.dev](https://npmx.dev/) instead. The destination receives your network request, including the path and query, and can read the fragment in the browser. Package names, usernames, organisation names and searches may be sensitive. Using the npmx keyword sends the submitted package or search via navigation even with automatic redirects off. Disable Redirects to stop automatic forwarding. The destination operates independently and controls its own records.
 - **Page Screenshot** uses the active tab’s address, page geometry and pixels to produce your requested image. This may include private material visible on the page. The default filename includes the host. Capture data is processed in memory. Save preferences, including your filename template, are stored in local Chrome storage.
 - **Reading List Manager** reads addresses, titles, creation dates and read status. It reads a selected bookmarks file to add web links, saves HTML on export and removes entries after confirmation. Changes remain in Chrome Reading List and may sync to other devices according to your browser settings.
-- **Export Saved Groups** reads files in the copied database folder you choose. Those files can contain other sensitive browser records. The extension processes the snapshot in memory to find group names, titles, positions and links. It displays a preview and lets you save JSON or copy links. Close the export tab and delete the temporary folder when finished.
 - **Tessera** stores your links, titles, layout, images, recent emoji and preferences in local Chrome storage to display your New Tab workspace. It uses Chrome’s favicon service, reads files or content you choose to import or paste and can export a JSON backup. Opening a link contacts the site you select. Use reset to clear the workspace or remove the extension to clear extension storage.
 
 ## Retention, sharing and control

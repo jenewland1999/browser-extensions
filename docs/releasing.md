@@ -4,7 +4,7 @@
 
 Run `pnpm install --frozen-lockfile`, `pnpm validate` and `pnpm smoke:chromium` from the repository root. Set `CHROME_PATH` to a Chrome for Testing or Chromium executable if it is outside the default locations. The browser runs headlessly in a temporary profile. The [Test workflow](https://github.com/jenewland1999/browser-extensions/actions/workflows/test.yml) runs the same scenarios on pushes and pull requests.
 
-Chrome checks tab ordering and window isolation, shortcut assignments and URL handling, npm rule matches, screenshot height limits and format controls, Reading List clear and restore, Tessera backup, import cancellation, restoration and persistence and the saved group format written by Chrome. The checks use synthetic data and substitute the clipboard and confirmation prompts. They do not certify operating system shortcuts, native download dialogues, visual fidelity or third-party sites. Investigate any failure before release.
+Chrome checks tab ordering and window isolation, shortcut assignments and URL handling, npm rule matches, screenshot height limits and format controls, Reading List clear and restore, Tessera backup, import cancellation, restoration and persistence. The checks use synthetic data and substitute the clipboard and confirmation prompts. They do not certify operating system shortcuts, native download dialogues, visual fidelity or third-party sites. Investigate any failure before release.
 
 For [Advanced Service View](../extensions/servicenow-advanced-service-view/README.md#live-check-before-release), verify redirects on an authorised instance. Never put company data or credentials into CI.
 
@@ -12,14 +12,14 @@ For [Advanced Service View](../extensions/servicenow-advanced-service-view/READM
 
 ```mermaid
 flowchart TD
-  A["Push to main after merge"] --> B["Validate and build all eight extensions"]
+  A["Push to main after merge"] --> B["Validate and build all seven extensions"]
   B --> C["Package ZIPs and checksums"]
   B --> D["Collect changes since the previous canary"]
   C --> E["Create tag and immutable GitHub prerelease"]
   D --> E
 ```
 
-A push to main tests and packages every workspace. The canary prerelease contains all eight ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The shared canary starts at the highest reachable stable version across the extensions and historical repository releases. Conventional Commits determine the next patch, minor or major version. Each new version starts at `canary.0` and advances once per tagged build. For example, after releasing 1.4.0, two fixes produce `v1.4.1-canary.0` and `v1.4.1-canary.1`. A subsequent feature starts `v1.5.0-canary.0`.
+A push to main tests and packages every workspace. The canary prerelease contains all seven ZIPs, SHA256SUMS and an immutable CHANGELOG.md covering the previous reachable canary up to this commit. The shared canary starts at the highest reachable stable version across the extensions and historical repository releases. Conventional Commits determine the next patch, minor or major version. Each new version starts at `canary.0` and advances once per tagged build. For example, after releasing 1.4.0, two fixes produce `v1.4.1-canary.0` and `v1.4.1-canary.1`. A subsequent feature starts `v1.5.0-canary.0`.
 
 Chrome’s numeric manifest version uses the stable baseline and the number of commits since that release. This keeps builds increasing when the display counter resets. Another extension reaching the same version does not reset the baseline. Stable versions remain independent. Keep release immutability enabled. A retry checks all GitHub asset digests and refuses conflicting tags or drafts.
 
@@ -38,7 +38,7 @@ flowchart TD
   I --> J["Submit for Google review"]
 ```
 
-See the [Chrome Web Store instructions](#chrome-web-store) and [privacy notice](../PRIVACY.md). GitHub-only is the default. Advanced Service View for ServiceNow CMDB always stops at GitHub. The other seven extensions, including Tessera, are restricted to **Unlisted** distribution when using the Chrome Web Store.
+See the [Chrome Web Store instructions](#chrome-web-store) and [privacy notice](../PRIVACY.md). GitHub-only is the default. Advanced Service View for ServiceNow CMDB always stops at GitHub. The other six extensions, including Tessera, are restricted to **Unlisted** distribution when using the Chrome Web Store.
 
 Each eligible extension owns a CHANGELOG.md. Its newest numeric heading is the proposed production version. Add release notes and bump only the affected headings in a reviewed PR. Use a patch for fixes, a minor for features and a major for incompatible changes. This single version source avoids generated commits to main. A new version only becomes a release once its tag is published.
 
@@ -56,7 +56,6 @@ Use the matching folder under `extensions/<slug>/store/` for each listing. Updat
 
 - [Copy Page URL](../extensions/copy-page-url/store/listing.md)
 - [Copy Tab URLs](../extensions/copy-tab-urls/store/listing.md)
-- [Export Saved Groups](../extensions/export-saved-groups/store/listing.md)
 - [npmjs to npmx](../extensions/npmjs-to-npmx/store/listing.md)
 - [Page Screenshot](../extensions/page-screenshot/store/listing.md)
 - [Reading List Manager](../extensions/reading-list-manager/store/listing.md)

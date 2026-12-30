@@ -59,8 +59,8 @@ directory if it is no longer needed.
 
 ## Directory changes
 
-New builds use copy-page-url, reading-list-manager and export-saved-groups.
-Earlier source folders were page-url-copier, reading-list-exporter and
-saved-group-exporter. Unpacked Chrome IDs can depend on the absolute path.
+New builds use copy-page-url and reading-list-manager. Earlier source folders
+were page-url-copier and reading-list-exporter. Export Saved Groups
+(saved-group-exporter) was removed after version 1.4.0. Unpacked Chrome IDs can depend on the absolute path.
 Back up local data and check shortcut assignments before changing folders.
 Keep the unpacked installation path stable when updating.

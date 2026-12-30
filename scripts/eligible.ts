@@ -4,7 +4,6 @@ export const storeEligible = [
   "npmjs-to-npmx",
   "page-screenshot",
   "reading-list-manager",
-  "export-saved-groups",
   "tessera",
 ];
 
