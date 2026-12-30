@@ -2,6 +2,7 @@ import { icon } from "./icons.js";
 import {
   ACCENTS,
   applySkinTone,
+  checkImportDepth,
   containsNode,
   createLink,
   createSection,
@@ -2257,20 +2258,6 @@ function parseImportedSettings(input: unknown, sections: SectionNode[]): StartPa
     throw new Error("This file does not contain app settings.");
   }
   return parseImport({ ...source, version: 1, sections });
-}
-
-function checkImportDepth(nodes: unknown, key: "children" | "content", depth = 1): void {
-  if (!Array.isArray(nodes) || !nodes.length) {
-    return;
-  }
-  if (depth > MAX_DEPTH) {
-    throw new Error(
-      `This backup exceeds the ${MAX_DEPTH}-level limit. Move nested items up before importing to avoid losing data.`,
-    );
-  }
-  for (const node of nodes) {
-    checkImportDepth(asRecord(node)?.[key], key, depth + 1);
-  }
 }
 
 function hasPlaceholder(nodes: Node[]): boolean {

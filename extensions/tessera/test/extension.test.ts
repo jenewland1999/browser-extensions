@@ -6,6 +6,12 @@ import {
   ACCENTS,
   BACKGROUND_PATTERNS,
   applySkinTone,
+  checkImportDepth,
+  createLink,
+  createSection,
+  nodeDepth,
+  subtreeDepth,
+  type SectionNode,
   inferNameFromUrl,
   MAX_BACKGROUND_DATA_URL_LENGTH,
   MAX_ICON_DATA_URL_LENGTH,
@@ -832,6 +838,79 @@ test("limits imported nesting depth", () => {
     depth += 1;
   }
   assert.ok(depth <= MAX_DEPTH);
+});
+
+function chain(levels: number, leaf?: unknown): SectionNode {
+  let inner: SectionNode | undefined;
+  for (let level = levels; level >= 1; level -= 1) {
+    const section = createSection(`S ${level}`);
+    section.children = inner ? [inner] : leaf ? [leaf as never] : [];
+    inner = section;
+  }
+  return inner as SectionNode;
+}
+
+function deepestLinkDepth(nodes: ReturnType<typeof parseImport>["sections"]): number {
+  const link = createLink();
+  link.name = "Deep link";
+  let depth = 0;
+  const visit = (list: SectionNode["children"], level: number) => {
+    for (const node of list) {
+      if (node.type === "link" && node.name === "Deep link") {
+        depth = level;
+      } else if (node.type === "section") {
+        visit(node.children, level + 1);
+      }
+    }
+  };
+  visit(nodes, 1);
+  return depth;
+}
+
+test("keeps links inside the deepest section through load, export and import", () => {
+  for (const levels of [MAX_DEPTH - 1, MAX_DEPTH]) {
+    const link = createLink();
+    link.name = "Deep link";
+    const sections = [chain(levels, link)];
+    const expected = levels + 1;
+    assert.equal(deepestLinkDepth(sections), expected);
+    assert.equal(nodeDepth(sections, link.id), expected);
+
+    const loaded = parseImport({ version: 1, sections });
+    assert.equal(deepestLinkDepth(loaded.sections), expected, `load at ${levels} sections`);
+
+    const exported = JSON.parse(JSON.stringify(loaded));
+    assert.doesNotThrow(() => checkImportDepth(exported.sections, "children"));
+    assert.equal(deepestLinkDepth(parseImport(exported).sections), expected);
+    assert.equal(subtreeDepth(sections[0] as SectionNode), levels);
+  }
+});
+
+test("still rejects a section on level 17", () => {
+  const link = createLink();
+  link.name = "Deep link";
+  const tooDeep = [chain(MAX_DEPTH + 1, link)];
+  assert.throws(() => checkImportDepth(tooDeep, "children"), /exceeds the 16-level limit/);
+  assert.equal(deepestLinkDepth(parseImport({ version: 1, sections: tooDeep }).sections), 0);
+});
+
+test("keeps links inside the deepest legacy section", () => {
+  const legacy = (levels: number) => {
+    let node: unknown = {
+      type: "link",
+      ident: "leaf",
+      name: "Deep link",
+      url: "https://example.com",
+    };
+    for (let level = levels; level >= 1; level -= 1) {
+      node = { type: "sst-panel", ident: `s-${level}`, header: `S ${level}`, content: [node] };
+    }
+    return [node];
+  };
+  assert.doesNotThrow(() => checkImportDepth(legacy(MAX_DEPTH), "content"));
+  assert.equal(deepestLinkDepth(parseImport(legacy(MAX_DEPTH)).sections), MAX_DEPTH + 1);
+  assert.throws(() => checkImportDepth(legacy(MAX_DEPTH + 1), "content"), /16-level limit/);
+  assert.equal(deepestLinkDepth(parseImport(legacy(MAX_DEPTH + 1)).sections), 0);
 });
 
 test("help uses the enforced nesting limit", async () => {
