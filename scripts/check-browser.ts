@@ -95,12 +95,6 @@ async function exercise(slug: string) {
   if (slug === "tessera" && !document.querySelector("[data-welcome=guide]")) {
     throw Error("Onboarding unavailable");
   }
-  if (
-    slug === "export-saved-groups" &&
-    !document.querySelector<HTMLInputElement>("#folder")?.webkitdirectory
-  ) {
-    throw Error("Missing folder picker");
-  }
   if (slug === "copy-tab-urls" && !document.querySelector("[role=status]")) {
     throw Error("Missing clipboard feedback");
   }

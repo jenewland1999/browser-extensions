@@ -13,11 +13,6 @@
       "permissions": ["tabs", "clipboardWrite"]
     }
   },
-  "export-saved-groups": {
-    "zipKiB": 14,
-    "jsKiB": 19,
-    "access": {}
-  },
   "npmjs-to-npmx": {
     "zipKiB": 16,
     "jsKiB": 11,

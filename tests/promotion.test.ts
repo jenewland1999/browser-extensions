@@ -38,7 +38,7 @@ test("selection restricts the release surface", () => {
   assert.ok(scope.includes("default: changed"));
   assert.doesNotMatch(scope, /type: (boolean|string)/);
 });
-test("only the seven Store extensions reach Google in bulk and individual releases", () => {
+test("only the six Store extensions reach Google in bulk and individual releases", () => {
   const githubOnly = { slug: "servicenow-advanced-service-view" };
   assert.deepEqual(selection(githubOnly.slug), [githubOnly.slug]);
   assert.deepEqual(storeItems([githubOnly, { slug: "unknown" }]), []);
@@ -53,7 +53,6 @@ test("only the seven Store extensions reach Google in bulk and individual releas
         "npmjs-to-npmx",
         "page-screenshot",
         "reading-list-manager",
-        "export-saved-groups",
         "tessera",
       ],
     );

@@ -225,15 +225,6 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
-  extensions/export-saved-groups:
-    devDependencies:
-      '@types/chrome':
-        specifier: 0.3.10
-        version: 0.3.10
-      typescript:
-        specifier: 7.1.2
-        version: 7.1.2
-
   extensions/npmjs-to-npmx:
     devDependencies:
       '@types/chrome':

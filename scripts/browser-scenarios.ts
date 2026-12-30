@@ -40,8 +40,6 @@ export async function tabWindows() {
   await chrome.tabs.move(second.id, { index: first.index });
   await verify([...urls].reverse());
   await chrome.windows.remove(other.id);
-  // Chrome persists this group in its own format. Verify it after shutdown.
-  await chrome.tabs.group({ tabIds: [second.id, first.id] });
 }
 
 export async function readingList(waitFor: typeof until) {
