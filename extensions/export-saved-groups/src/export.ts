@@ -27,8 +27,8 @@ folder.addEventListener("change", async () => {
     const { groups, skipped, orphaned } = readGroups(await savedRecords(files));
     const urls = groups.flatMap((group) => group.tabs.map((tab) => tab.url));
     const warnings = [
-      orphaned ? `Excluded ${orphaned} tabs without a saved group.` : "",
-      skipped ? `Skipped ${skipped} unreadable records.` : "",
+      orphaned ? `Excluded ${countLabel(orphaned, "tab")} without a saved group.` : "",
+      skipped ? `Skipped ${countLabel(skipped, "unreadable record")}.` : "",
     ]
       .filter(Boolean)
       .join(" ");

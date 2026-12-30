@@ -421,6 +421,10 @@ function enhanceSelects(root: ParentNode = document): void {
       if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"].includes(event.key)) {
         return;
       }
+      // Let Escape reach the panel when the list is already closed.
+      if (event.key === "Escape" && list.hidden) {
+        return;
+      }
       event.preventDefault();
       if (event.key === "Escape") {
         close();
@@ -3074,7 +3078,8 @@ document.addEventListener("pointerdown", (event) => {
   }
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") {
+  // Open drop-down lists handle their own Escape and prevent the default.
+  if (event.key !== "Escape" || event.defaultPrevented) {
     return;
   }
   closeMoreMenu();
