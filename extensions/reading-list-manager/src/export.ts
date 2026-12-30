@@ -91,14 +91,15 @@ export function createExportFilename(date: Date): string {
   return `chrome-reading-list-${date.toISOString().slice(0, 10)}.html`;
 }
 
-export function parseBookmarksHtml(html: string): Omit<ReadingListItem, "creationTime">[] {
+export function parseBookmarksHtml(html: string) {
   // Template contents stay inert, including image and frame requests.
   const template = document.createElement("template");
   template.innerHTML = html;
   const entries: Omit<ReadingListItem, "creationTime">[] = [];
   const urls = new Set<string>();
 
-  for (const link of template.content.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+  const links = template.content.querySelectorAll<HTMLAnchorElement>("a[href]");
+  for (const link of links) {
     let url: URL;
     try {
       url = new URL(link.getAttribute("href") ?? "");
@@ -116,9 +117,9 @@ export function parseBookmarksHtml(html: string): Omit<ReadingListItem, "creatio
     entries.push({
       title: link.textContent?.trim() || url.href,
       url: url.href,
-      hasBeenRead: link.getAttribute("reading_list_read") === "true",
+      hasBeenRead: link.getAttribute("reading_list_read")?.trim().toLowerCase() === "true",
     });
   }
 
-  return entries;
+  return { entries, total: links.length };
 }

@@ -17,7 +17,7 @@ export const defaultSettings: CaptureSettings = {
 export const captureLimits = {
   maxCanvasDimension: 32_767,
   maxCanvasBytes: 256 * 1024 * 1024,
-  maxFullPageHeight: 10_000,
+  maxTiles: 96,
 } as const;
 
 export interface CaptureTabIdentity {
@@ -89,14 +89,44 @@ export function validatePageMetrics(metrics: PageMetrics): void {
   }
 }
 
+// Fractional zoom can report a page 1-2 CSS px wider than the viewport.
+// Capturing that sliver as a second column doubles the work and splits fixed overlays.
+const ignoredHorizontalOverflow = 2;
+
+export function normalizeCaptureMetrics(metrics: PageMetrics): PageMetrics {
+  const overflow = metrics.width - metrics.viewportWidth;
+  return overflow > 0 && overflow <= ignoredHorizontalOverflow
+    ? { ...metrics, width: metrics.viewportWidth }
+    : metrics;
+}
+
 export function validateFullPage(metrics: PageMetrics): void {
   validatePageMetrics(metrics);
-  if (metrics.height > captureLimits.maxFullPageHeight) {
+  const count =
+    Math.ceil(metrics.width / metrics.viewportWidth) *
+    Math.ceil(metrics.height / metrics.viewportHeight);
+  if (count > captureLimits.maxTiles) {
     throw new Error(
-      `This page is ${metrics.height.toLocaleString("en-GB")} CSS pixels high. Full page is limited to ${captureLimits.maxFullPageHeight.toLocaleString("en-GB")} to bound memory use and scrolling. Use Viewport instead.`,
+      `Full page needs ${count} tiles. The limit is ${captureLimits.maxTiles}. Zoom out or use Viewport.`,
     );
   }
-  validateCanvasDimensions(metrics.width, metrics.height);
+}
+
+// Keep source crops at device resolution. Only scale the stitched output.
+export function outputScale(metrics: PageMetrics, scale: number, format: ScreenshotFormat): number {
+  validateFullPage(metrics);
+  const { width, height } = metrics;
+  const edge = format === "webp" ? 16383 : captureLimits.maxCanvasDimension;
+  const bounded = Math.min(
+    scale,
+    edge / width,
+    edge / height,
+    Math.sqrt(captureLimits.maxCanvasBytes / (4 * width * height)),
+  );
+  // Leave room for rounding both canvas edges.
+  const result = bounded < scale ? bounded * 0.999 : bounded;
+  validateCanvasDimensions(Math.round(width * result), Math.round(height * result));
+  return result;
 }
 
 export function validateCanvasDimensions(
@@ -176,20 +206,31 @@ export function normalizeSettings(value: Partial<CaptureSettings> = {}): Capture
 export function createCaptureTiles(metrics: PageMetrics): CaptureTile[] {
   validatePageMetrics(metrics);
   const tiles: CaptureTile[] = [];
+  // Split a short final overlap between the last two rows. A one-pixel
+  // remainder must not crop a fixed footer down to its last pixel.
+  const remainder = metrics.height % metrics.viewportHeight;
+  const overlap = remainder ? Math.floor((metrics.viewportHeight - remainder) / 2) : 0;
 
-  for (let y = 0; y < metrics.height; y += metrics.viewportHeight) {
+  for (let y = 0, row = 0; y < metrics.height; y += metrics.viewportHeight, row += 1) {
+    const final = y > 0 && y + metrics.viewportHeight >= metrics.height;
+    const penultimate =
+      y + metrics.viewportHeight < metrics.height &&
+      y + 2 * metrics.viewportHeight >= metrics.height;
+    const start = final ? y - overlap : y;
+    const end = Math.min(metrics.height, y + metrics.viewportHeight) - (penultimate ? overlap : 0);
     for (let x = 0; x < metrics.width; x += metrics.viewportWidth) {
       const scrollX = Math.min(x, Math.max(0, metrics.width - metrics.viewportWidth));
       const scrollY = Math.min(y, Math.max(0, metrics.height - metrics.viewportHeight));
       tiles.push({
         x,
-        y,
+        y: start,
         width: Math.min(metrics.viewportWidth, metrics.width - x),
-        height: Math.min(metrics.viewportHeight, metrics.height - y),
+        height: end - start,
         scrollX,
         scrollY,
         sourceX: x - scrollX,
-        sourceY: y - scrollY,
+        sourceY: start - scrollY,
+        row,
       });
     }
   }
@@ -197,7 +238,11 @@ export function createCaptureTiles(metrics: PageMetrics): CaptureTile[] {
   return tiles;
 }
 
-export function getScaledCaptureTile(tile: CaptureTile, scale: number): ScaledCaptureTile {
+export function getScaledCaptureTile(
+  tile: CaptureTile,
+  scale: number,
+  output = scale,
+): ScaledCaptureTile {
   if (!Number.isFinite(scale) || scale <= 0) {
     throw new Error(`Invalid screenshot scale: ${scale}.`);
   }
@@ -206,10 +251,10 @@ export function getScaledCaptureTile(tile: CaptureTile, scale: number): ScaledCa
   const sourceY = Math.round(tile.sourceY * scale);
   const sourceRight = Math.round((tile.sourceX + tile.width) * scale);
   const sourceBottom = Math.round((tile.sourceY + tile.height) * scale);
-  const destinationX = Math.round(tile.x * scale);
-  const destinationY = Math.round(tile.y * scale);
-  const destinationRight = Math.round((tile.x + tile.width) * scale);
-  const destinationBottom = Math.round((tile.y + tile.height) * scale);
+  const destinationX = Math.round(tile.x * output);
+  const destinationY = Math.round(tile.y * output);
+  const destinationRight = Math.round((tile.x + tile.width) * output);
+  const destinationBottom = Math.round((tile.y + tile.height) * output);
 
   return {
     sourceX,
@@ -248,6 +293,8 @@ export function getCaptureTilePhase(index: number, tileCount: number): CaptureTi
 }
 
 export interface PageMetrics {
+  deviceScale?: number;
+  imageViewportWidth?: number;
   width: number;
   height: number;
   viewportWidth: number;
@@ -257,6 +304,8 @@ export interface PageMetrics {
 }
 
 export interface CaptureTile {
+  /** Zero-based row. Overlay visibility depends on the row, not on the column. */
+  row: number;
   x: number;
   y: number;
   width: number;

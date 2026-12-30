@@ -25,6 +25,17 @@ const qualityNote = requireElement<HTMLElement>("#quality-note");
 const configureShortcuts = requireElement<HTMLButtonElement>("#configure-shortcuts");
 const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[data-capture]")];
 
+const cancel = requireElement<HTMLButtonElement>("#cancel");
+cancel.addEventListener("click", async () => {
+  cancel.hidden = true;
+  const response = (await chrome.runtime.sendMessage({ type: "cancel" })) as
+    | { cancelled?: boolean }
+    | undefined;
+  if (response?.cancelled === false) {
+    status.classList.remove("error");
+    status.textContent = "Too late to cancel. The image is already being saved.";
+  }
+});
 let capturing = false;
 let fullPageAvailable = false;
 
@@ -42,12 +53,16 @@ async function checkHeight(): Promise<void> {
     return;
   }
   try {
-    const result: { available: boolean; error?: string } = await chrome.runtime.sendMessage({
-      type: "check-full-page",
-    });
+    const result: { available: boolean; scaled?: boolean; error?: string } =
+      await chrome.runtime.sendMessage({
+        type: "check-full-page",
+        settings: { format: format.value },
+      });
     fullPageAvailable = result.available === true;
     note.textContent = fullPageAvailable
-      ? "Up to 10,000 CSS pixels high"
+      ? result.scaled
+        ? "Scaled down to fit one image"
+        : "Full resolution"
       : (result.error ?? "Cannot measure this page.");
   } catch {
     note.textContent = "Cannot measure this page. Reopen the popup to retry.";
@@ -94,19 +109,21 @@ for (const button of buttons) {
 
     try {
       const settings = await saveSettings();
+      cancel.hidden = captureType !== "full-page";
       const response = (await chrome.runtime.sendMessage({
         type: "capture",
         captureType,
         settings,
-      })) as { error?: string; saved?: boolean };
+      })) as { error?: string; started?: boolean };
       if (response.error) {
         throw new Error(response.error);
       }
-      status.textContent = response.saved ? "Saved." : "Screenshot failed.";
+      status.textContent = response.started ? "Download requested." : "Screenshot failed.";
     } catch (error) {
       status.classList.add("error");
       status.textContent = error instanceof Error ? error.message : "Screenshot failed.";
     } finally {
+      cancel.hidden = true;
       capturing = false;
       updateButtons();
     }
@@ -116,28 +133,34 @@ for (const button of buttons) {
 for (const control of [askWhere, format, quality, filenameTemplate]) {
   control.addEventListener("change", () => void saveSettings());
 }
+format.addEventListener("change", () => void checkHeight());
 quality.addEventListener("input", () => void saveSettings());
 configureShortcuts.addEventListener("click", () => {
   void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
 });
 
-void Promise.all([loadSettings(), chrome.commands.getAll(), checkHeight()]).then(([, commands]) => {
-  for (const command of commands) {
-    const suffix = command.name === "capture-viewport" ? "viewport" : "full-page";
-    const shortcut = requireElement<HTMLElement>(`#shortcut-${suffix}`);
-    shortcut.textContent = command.shortcut ?? "";
-    shortcut.hidden = !command.shortcut;
-  }
-  document.documentElement.dataset["extensionReady"] = "true";
-});
+void Promise.all([loadSettings().then(checkHeight), chrome.commands.getAll()]).then(
+  ([, commands]) => {
+    for (const command of commands) {
+      const suffix = command.name === "capture-viewport" ? "viewport" : "full-page";
+      const shortcut = requireElement<HTMLElement>(`#shortcut-${suffix}`);
+      shortcut.textContent = command.shortcut ?? "";
+      shortcut.hidden = !command.shortcut;
+    }
+    document.documentElement.dataset["extensionReady"] = "true";
+  },
+);
 
 void chrome.runtime
   .sendMessage({ type: "capture-result" })
-  .then((response: { error?: string; saved?: boolean }) => {
+  .then((response: { error?: string; started?: boolean; running?: boolean }) => {
+    if (response.running) {
+      cancel.hidden = false;
+    }
     if (response.error) {
       status.classList.add("error");
       status.textContent = response.error;
-    } else if (response.saved) {
-      status.textContent = "Saved.";
+    } else if (response.started) {
+      status.textContent = "Download requested.";
     }
   });

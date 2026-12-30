@@ -4,7 +4,10 @@ const button = document.querySelector("button")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 
 async function copy(): Promise<void> {
-  button.disabled = true;
+  if (button.ariaDisabled === "true") {
+    return;
+  }
+  button.ariaDisabled = "true";
   status.textContent = "Copying URLs…";
   try {
     const { copied, skipped } = await copyTabUrls();
@@ -23,7 +26,7 @@ async function copy(): Promise<void> {
     status.textContent = "Couldn’t copy tab URLs.";
     button.textContent = "Try again";
   } finally {
-    button.disabled = false;
+    button.ariaDisabled = "false";
   }
 }
 

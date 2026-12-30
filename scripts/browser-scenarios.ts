@@ -46,8 +46,10 @@ export async function tabWindows() {
 
 export async function readingList(waitFor: typeof until) {
   const modulePath = "./export.js";
-  const { createBookmarksHtml }: typeof import("../extensions/reading-list-manager/src/export.ts") =
-    await import(modulePath);
+  const {
+    createBookmarksHtml,
+    parseBookmarksHtml,
+  }: typeof import("../extensions/reading-list-manager/src/export.ts") = await import(modulePath);
   const entries = [true, false].map((hasBeenRead, index) => ({
     url: "https://example.org/" + index,
     title: "Example " + index,
@@ -90,27 +92,27 @@ export async function readingList(waitFor: typeof until) {
     "backup.html",
     { type: "text/html" },
   );
-  const confirm = window.confirm;
-  try {
-    let prompts = 0;
-    for (const answer of [false, true]) {
-      window.confirm = () => {
-        prompts++;
-        return answer;
-      };
-      remove.click();
-      await verify(answer ? [] : entries);
-    }
-    if (prompts !== 2) {
-      throw Error("Expected confirmation before each clear");
-    }
-    await restore(backup);
-    await restore(backup);
-    remove.click();
-    await verify([]);
-  } finally {
-    window.confirm = confirm;
+  const parsed = parseBookmarksHtml(
+    '<a href="https://example.org/" reading_list_read="TRUE">A</a><a href="https://example.org/">B</a><a href="file:///test">C</a>',
+  );
+  if (parsed.total !== 3 || parsed.entries.length !== 1 || !parsed.entries[0]?.hasBeenRead) {
+    throw Error("Incorrect import counts or read state");
   }
+  async function clear(answer: boolean) {
+    remove.click();
+    const dialog = document.querySelector("dialog")!;
+    await waitFor(() => dialog.open, "Missing clear prompt");
+    if (document.activeElement !== dialog.querySelector("[value=cancel]")) {
+      throw Error("Cancel should have focus");
+    }
+    dialog.querySelector<HTMLButtonElement>(answer ? "[value=clear]" : "[value=cancel]")!.click();
+    await verify(answer ? [] : entries);
+  }
+  await clear(false);
+  await clear(true);
+  await restore(backup);
+  await restore(backup);
+  await clear(true);
 }
 
 export async function pageUrlModes() {
@@ -138,6 +140,45 @@ export async function screenshotLimits(waitFor: typeof until) {
     validateFullPage,
     createCaptureTiles,
   }: typeof import("../extensions/page-screenshot/src/capture.ts") = await import(path);
+  const viewportPath = "./viewport-elements.js";
+  const {
+    setViewportElementsForCapture,
+    restoreViewportElements,
+  }: typeof import("../extensions/page-screenshot/src/viewport-elements.ts") = await import(
+    viewportPath
+  );
+  const container = document.createElement("div");
+  container.style.cssText = "height:100px;overflow:auto";
+  container.innerHTML =
+    '<div style="height:200px"></div><div style="position:sticky;top:0;height:25px">Sticky</div><div style="height:300px"></div>';
+  document.body.append(container);
+  const sticky = container.children[1]!;
+  const relativeTop = () =>
+    sticky.getBoundingClientRect().top - container.getBoundingClientRect().top;
+  try {
+    container.scrollTop = 250;
+    if (relativeTop() !== 0) {
+      throw Error("Sticky fixture did not stick");
+    }
+    setViewportElementsForCapture("first");
+    container.scrollTop = 175;
+    setViewportElementsForCapture("middle");
+    if (relativeTop() !== 25 || getComputedStyle(sticky).opacity !== "1") {
+      throw Error("Missing sticky content");
+    }
+    container.scrollTop = 250;
+    setViewportElementsForCapture("last");
+    if (relativeTop() !== -50) {
+      throw Error("Sticky content repeated");
+    }
+    restoreViewportElements();
+    if (relativeTop() !== 0) {
+      throw Error("Sticky positioning not restored");
+    }
+  } finally {
+    restoreViewportElements();
+    container.remove();
+  }
   const frame = document.createElement("iframe");
   frame.width = "640";
   frame.height = "480";
@@ -145,7 +186,8 @@ export async function screenshotLimits(waitFor: typeof until) {
   try {
     const doc = frame.contentDocument!;
     doc.body.style.margin = "0";
-    for (const height of [10000, 10001]) {
+    const limit = frame.clientHeight * 96;
+    for (const height of [limit, limit + 1]) {
       doc.body.style.height = height + "px";
       const metrics = {
         width: doc.documentElement.scrollWidth,
@@ -158,7 +200,7 @@ export async function screenshotLimits(waitFor: typeof until) {
       if (metrics.height !== height) {
         throw Error("Incorrect fixture height");
       }
-      if (height === 10000) {
+      if (height === limit) {
         validateFullPage(metrics);
         if (createCaptureTiles(metrics).length < 2) {
           throw Error("Missing full-page tiles");
@@ -169,7 +211,7 @@ export async function screenshotLimits(waitFor: typeof until) {
         } catch (error) {
           if (
             error instanceof Error &&
-            error.message.includes("10,000") &&
+            error.message.includes("96") &&
             error.message.includes("Viewport")
           ) {
             continue;
@@ -205,8 +247,20 @@ export async function tesseraWorkspace(waitFor: typeof until) {
     field.value = value;
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }
-  click("[data-welcome=choices]");
-  click("[data-welcome=create]");
+  click("[data-welcome=guide]");
+  for (let step = 0; step < 4; step++) {
+    if (
+      !document.querySelector<HTMLElement>(".welcome-copy")?.inert ||
+      !document.activeElement?.matches("[data-guide=next]")
+    ) {
+      throw Error("Guide focus lost");
+    }
+    click("[data-guide=next]");
+  }
+  const inspector = document.querySelector<HTMLElement>("#panel")!;
+  if (inspector.inert) {
+    throw Error("Open inspector is inert");
+  }
   enter("name", "Browser checks");
   click("#add-link");
   enter("url", "https://example.org/");
@@ -262,5 +316,36 @@ export async function tesseraWorkspace(waitFor: typeof until) {
     await waitFor(() => stored("Example link"), "Backup was not restored");
   } finally {
     window.confirm = confirm;
+  }
+  const close = document.querySelector<HTMLButtonElement>("#close-panel")!;
+  if (inspector.inert) {
+    click("#settings");
+  }
+  close.focus();
+  close.click();
+  if (!inspector.inert || document.activeElement?.id !== "settings") {
+    throw Error("Inspector focus not restored");
+  }
+  click("#settings");
+  click("#import-data");
+  let nested: unknown = { type: "link", url: "https://example.org/" };
+  for (let i = 0; i < 17; i++) {
+    nested = { type: "section", children: [nested] };
+  }
+  const deep = new DataTransfer();
+  deep.items.add(
+    new File([JSON.stringify({ version: 1, sections: [nested] })], "deep.json", {
+      type: "application/json",
+    }),
+  );
+  input.files = deep.files;
+  input.dispatchEvent(new Event("change"));
+  await waitFor(
+    () =>
+      document.querySelector("#import-error-message")?.textContent?.includes("16-level") === true,
+    "Missing depth warning",
+  );
+  if (!apply.disabled || !(await stored("Example link"))) {
+    throw Error("Deep import was not blocked");
   }
 }

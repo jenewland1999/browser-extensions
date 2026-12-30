@@ -5,7 +5,7 @@ Lightweight Manifest V3 Chrome extension for timestamped viewport and full-page 
 ## Features
 
 - Capture the visible viewport or stitch the full page in one downward pass.
-- Handle fixed and sticky overlays by viewport edge during full-page captures.
+- Show fixed overlays once and keep sticky content in its normal position.
 - Save as lossless PNG or adjustable-quality JPEG and WebP.
 - Save directly to `Downloads` or choose a location for each capture.
 - Customize filenames with domain, capture type, date, and time tokens.
@@ -40,14 +40,10 @@ The default is `%domain%_%type%_%date%_%time%`. The selected file extension is a
 
 ## Shortcuts
 
-Default shortcuts are `Command+Shift+1` / `Ctrl+Shift+1` for the viewport and `Command+Shift+2` / `Ctrl+Shift+2` for the full page. Configure them at `chrome://extensions/shortcuts`.
+Use `Ctrl+Shift+1` for the viewport and `Ctrl+Shift+2` for the full page. On macOS use Control, not Command. Chrome may retain your previous assignments. If another app intercepts a shortcut, change it at `chrome://extensions/shortcuts`.
 
 ## Full-page capture
 
-Full-page capture scrolls down the page once, loading deferred content while stitching viewport captures. The popup checks the page height before enabling Full page. Above 10,000 CSS pixels, use Viewport instead. This limit bounds scrolling and memory use. Full-page captures, including keyboard shortcuts, recheck the dimensions before scrolling and use that initial size even if more content loads. Fixed and sticky overlays are handled by the edge they are attached to:
+Full-page capture scrolls down the page once, loading deferred content while stitching viewport captures. Use **Cancel capture** in the popup to stop before downloading. Closing the popup lets the capture continue. Capture uses the initial document size, even on infinite feeds. Up to 96 viewport tiles are supported. Large images are scaled down to fit a 256 MiB canvas and 32,767 pixels per side (16,383 for WebP). The popup indicates when scaling is expected. Zoom out to reduce the tile count or use Viewport for native detail.
 
-- Top overlays are visible in the first tile and hidden from later tiles.
-- Bottom overlays are hidden from the first and intermediate tiles and visible in the final tile.
-- Left and right overlays are visible only in the first tile, so a fixed-height navigation or rail is not repeated throughout the stitched image.
-
-If a left or right overlay is intended to cover the entire document height, it is currently represented once at the top of the full-page screenshot rather than repeated in every tile.
+Sticky elements stay in their normal document position. Fixed headers and side rails appear once at the start and fixed footers at the end. Dynamic content, nested scrolling areas and embedded frames can still affect the result.

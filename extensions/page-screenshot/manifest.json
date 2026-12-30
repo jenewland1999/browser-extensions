@@ -27,14 +27,14 @@
     "capture-viewport": {
       "suggested_key": {
         "default": "Ctrl+Shift+1",
-        "mac": "Command+Shift+1"
+        "mac": "MacCtrl+Shift+1"
       },
       "description": "Capture the visible viewport"
     },
     "capture-full-page": {
       "suggested_key": {
         "default": "Ctrl+Shift+2",
-        "mac": "Command+Shift+2"
+        "mac": "MacCtrl+Shift+2"
       },
       "description": "Capture the full page"
     }

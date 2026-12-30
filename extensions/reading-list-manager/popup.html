@@ -33,6 +33,13 @@
       </button>
       <p id="status" role="status" aria-live="polite"></p>
     </main>
+    <dialog aria-labelledby="clear-question">
+      <form method="dialog">
+        <p id="clear-question"></p>
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="clear" class="danger">Clear Reading List</button>
+      </form>
+    </dialog>
     <script type="module" src="popup.js"></script>
   </body>
 </html>
