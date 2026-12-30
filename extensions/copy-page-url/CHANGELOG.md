@@ -1,5 +1,9 @@
 # Copy Page URL changelog
 
+## 1.4.1
+
+- Show readable shortcut names in the toolbar tooltip (#55).
+
 ## 1.4.0
 
 - View assigned shortcuts in Extension options and open Chrome’s shortcut settings.

@@ -1,5 +1,9 @@
 # Copy Tab URLs changelog
 
+## 1.4.1
+
+- Keep keyboard focus on the copy button while copying (#55).
+
 ## 1.4.0
 
 - First independent package. Copy addresses from the current window in tab order.

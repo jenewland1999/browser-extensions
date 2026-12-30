@@ -1,5 +1,9 @@
 # Page Screenshot changelog
 
+## 1.5.0
+
+- Capture pages taller than 10,000 CSS pixels by scaling large images, add Cancel capture, keep sticky and fixed elements in place, preserve page style changes, capture pages that scroll inside the body, report cancelled saves and use Control+Shift+1/2 on macOS (#55, #64).
+
 ## 1.4.0
 
 - Check the page before enabling Full page, offer Viewport above 10,000 CSS pixels and restrict capture requests to the popup. Requires Chrome 127 or later.

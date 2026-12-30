@@ -1,5 +1,9 @@
 # Tessera changelog
 
+## 1.4.1
+
+- Keep links inside the deepest section, block imports that exceed the nesting limit, restore keyboard focus after closing panels and the tour, and clarify import summaries (#55, #65, #66).
+
 ## 1.4.0
 
 - Bound file reads for icons, backgrounds and workspace backups. Clarify New Tab replacement.
