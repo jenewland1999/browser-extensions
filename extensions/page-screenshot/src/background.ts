@@ -5,6 +5,9 @@ import {
   createCaptureTiles,
   createFilename,
   defaultSettings,
+  describeDownloadInterruption,
+  innerScrollMessage,
+  type DownloadOutcome,
   getCaptureTilePhase,
   getScaledCaptureTile,
   validateFullPage,
@@ -22,10 +25,12 @@ type CaptureType = "viewport" | "full-page";
 interface CaptureResult {
   error?: string;
   started?: boolean;
+  cancelled?: boolean;
 }
 
 let fullPageController: AbortController | undefined;
 let captureResult: CaptureResult | undefined;
+const downloadOutcomeKey = "downloadOutcome";
 const captureLock = new CaptureLock();
 const captureInProgressMessage = "A screenshot capture is already in progress.";
 
@@ -85,15 +90,17 @@ async function download(
 interface PageState {
   x: number;
   y: number;
+  bodyScroller: boolean;
   scrollBehavior: string;
   scrollBehaviorPriority: string;
 }
 
-function preparePageForCapture(): PageState {
+function preparePageForCapture(bodyScroller: boolean): PageState {
   const root = document.documentElement;
   const state = {
     x: window.scrollX,
-    y: window.scrollY,
+    y: bodyScroller ? document.body.scrollTop : window.scrollY,
+    bodyScroller,
     scrollBehavior: root.style.getPropertyValue("scroll-behavior"),
     scrollBehaviorPriority: root.style.getPropertyPriority("scroll-behavior"),
   };
@@ -103,7 +110,12 @@ function preparePageForCapture(): PageState {
 
 function restorePageState(state: PageState): void {
   const root = document.documentElement;
-  window.scrollTo(state.x, state.y);
+  if (state.bodyScroller) {
+    window.scrollTo(state.x, 0);
+    document.body.scrollTo({ top: state.y, behavior: "instant" });
+  } else {
+    window.scrollTo(state.x, state.y);
+  }
   if (state.scrollBehavior) {
     root.style.setProperty("scroll-behavior", state.scrollBehavior, state.scrollBehaviorPriority);
   } else {
@@ -114,7 +126,7 @@ function restorePageState(state: PageState): void {
 function readPageMetrics(): PageMetrics {
   const root = document.documentElement;
   const body = document.body;
-  return {
+  const metrics: PageMetrics = {
     width: Math.max(root.scrollWidth, root.clientWidth, body?.scrollWidth ?? 0),
     height: Math.max(root.scrollHeight, root.clientHeight, body?.scrollHeight ?? 0),
     viewportWidth: root.clientWidth || window.innerWidth,
@@ -124,10 +136,41 @@ function readPageMetrics(): PageMetrics {
     scrollX: window.scrollX,
     scrollY: window.scrollY,
   };
+  // With `html { overflow: hidden }` the body can be the real scroller.
+  if (
+    body &&
+    root.scrollHeight <= root.clientHeight + 1 &&
+    body.scrollHeight > body.clientHeight + 1 &&
+    ["auto", "scroll"].includes(getComputedStyle(body).overflowY)
+  ) {
+    const bounds = body.getBoundingClientRect();
+    // offsetWidth includes the body's own scrollbar, which clientWidth leaves out.
+    if (
+      Math.abs(body.clientHeight - root.clientHeight) <= 1 &&
+      Math.abs(bounds.top) <= 1 &&
+      Math.abs(bounds.left) <= 1 &&
+      Math.abs(body.offsetWidth - root.clientWidth) <= 1
+    ) {
+      metrics.bodyScroller = true;
+      metrics.width = Math.max(body.scrollWidth, body.clientWidth);
+      metrics.height = body.scrollHeight;
+      metrics.viewportWidth = body.clientWidth;
+      metrics.viewportHeight = body.clientHeight;
+      metrics.scrollY = body.scrollTop;
+    } else {
+      metrics.innerScroller = true;
+    }
+  }
+  return metrics;
 }
 
-async function scrollPage(x: number, y: number): Promise<void> {
-  window.scrollTo(x, y);
+async function scrollPage(x: number, y: number, bodyScroller: boolean): Promise<void> {
+  if (bodyScroller) {
+    window.scrollTo(x, 0);
+    document.body.scrollTo({ top: y, behavior: "instant" });
+  } else {
+    window.scrollTo(x, y);
+  }
   await new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 250))),
   );
@@ -199,6 +242,9 @@ function wait(milliseconds: number): Promise<void> {
 async function measureFullPage(tab: CaptureTabIdentity): Promise<PageMetrics> {
   const metrics = normalizeCaptureMetrics(await executeOnTab<PageMetrics>(tab.id, readPageMetrics));
   await verifyCaptureTab(tab);
+  if (metrics.innerScroller) {
+    throw new Error(innerScrollMessage);
+  }
   validateFullPage(metrics);
   return metrics;
 }
@@ -207,7 +253,9 @@ async function captureFullPage(settings: CaptureSettings, signal: AbortSignal): 
   const tab = await getActiveTab();
   const tabId = tab.id as number;
   const metrics = await measureFullPage(tab);
-  const pageState = await executeOnTab<PageState>(tabId, preparePageForCapture);
+  const pageState = await executeOnTab<PageState>(tabId, preparePageForCapture, [
+    metrics.bodyScroller === true,
+  ] as never[]);
   let canvas: OffscreenCanvas | undefined;
   let context: OffscreenCanvasRenderingContext2D | null = null;
 
@@ -224,7 +272,11 @@ async function captureFullPage(settings: CaptureSettings, signal: AbortSignal): 
     }
 
     for (const tile of tiles) {
-      await executeOnTab(tabId, scrollPage, [tile.scrollX, tile.scrollY] as never[]);
+      await executeOnTab(tabId, scrollPage, [
+        tile.scrollX,
+        tile.scrollY,
+        metrics.bodyScroller === true,
+      ] as never[]);
       const phase = getCaptureTilePhase(tile.row, rows);
       await executeOnTab(tabId, setViewportElementsForCapture, [phase] as never[]);
       await wait(Math.max(50, 600 - (Date.now() - lastCaptureTime)));
@@ -315,6 +367,7 @@ async function performCapture(
   }
   try {
     captureResult = undefined;
+    await chrome.storage.session.remove(downloadOutcomeKey);
     await runCapture(captureType, settings ?? (await getSettings()));
     return { started: true };
   } catch (error) {
@@ -323,6 +376,41 @@ async function performCapture(
     fullPageController = undefined;
     release();
   }
+}
+
+// downloads.download() resolves when the download starts. A cancelled Save
+// dialog or a failed write is only reported later, through onChanged.
+async function reportDownloadOutcome(outcome: DownloadOutcome): Promise<void> {
+  const delivered = await chrome.runtime.sendMessage({ type: "download-result", ...outcome }).then(
+    () => true,
+    () => false,
+  );
+  if (!delivered) {
+    await chrome.storage.session.set({ [downloadOutcomeKey]: outcome });
+  }
+}
+
+chrome.downloads.onChanged.addListener((delta) => {
+  if (delta.state?.current !== "interrupted") {
+    return;
+  }
+  void chrome.downloads.search({ id: delta.id }).then(async ([item]) => {
+    if (item?.byExtensionId !== chrome.runtime.id) {
+      return;
+    }
+    await reportDownloadOutcome(describeDownloadInterruption(delta.error?.current ?? item.error));
+  });
+});
+
+async function takeCaptureResult(): Promise<CaptureResult> {
+  const stored = (await chrome.storage.session.get(downloadOutcomeKey))[downloadOutcomeKey] as
+    | DownloadOutcome
+    | undefined;
+  await chrome.storage.session.remove(downloadOutcomeKey);
+  // A save outcome arrives after the capture result, so it takes priority.
+  const result = stored ?? captureResult;
+  captureResult = undefined;
+  return { ...result };
 }
 
 chrome.runtime.onMessage.addListener(
@@ -346,9 +434,10 @@ chrome.runtime.onMessage.addListener(
       return false;
     }
     if (message.type === "capture-result") {
-      sendResponse({ ...captureResult, running: !!fullPageController });
-      captureResult = undefined;
-      return false;
+      void takeCaptureResult().then((result) =>
+        sendResponse({ ...result, running: !!fullPageController }),
+      );
+      return true;
     }
     if (message.type === "check-full-page") {
       void getActiveTab()

@@ -23,7 +23,7 @@ Lightweight Manifest V3 Chrome extension for timestamped viewport and full-page 
 
 Screenshots save automatically to `Downloads`. Enable **Choose each time** to select another location for each capture. Chrome does not allow extensions to silently save outside the browser's Downloads directory.
 
-The popup keeps its compact toolbar size and scrolls its settings area internally when the controls exceed the browser's popup height limit.
+The popup keeps its compact toolbar size and scrolls when the controls exceed the browser's popup height limit.
 
 Choose PNG, JPEG, or WebP in the popup. JPEG and WebP support adjustable quality.
 
@@ -46,4 +46,6 @@ Use `Ctrl+Shift+1` for the viewport and `Ctrl+Shift+2` for the full page. On mac
 
 Full-page capture scrolls down the page once, loading deferred content while stitching viewport captures. Use **Cancel capture** in the popup to stop before downloading. Closing the popup lets the capture continue. Capture uses the initial document size, even on infinite feeds. Up to 96 viewport tiles are supported. Large images are scaled down to fit a 256 MiB canvas and 32,767 pixels per side (16,383 for WebP). The popup indicates when scaling is expected. Zoom out to reduce the tile count or use Viewport for native detail.
 
-Sticky elements stay in their normal document position. Fixed headers and side rails appear once at the start and fixed footers at the end. Dynamic content, nested scrolling areas and embedded frames can still affect the result.
+Sticky elements stay in their normal document position. Fixed elements anchored to the top, such as headers and side rails, appear once at the start. Fixed elements anchored only to the bottom, such as footers, appear once at the end. Pages that scroll inside `<body>` are captured. When the body scrolls but does not fill the window, the popup shows "This page scrolls inside an element. Use Viewport." Dynamic content, other nested scrolling areas and embedded frames can still affect the result.
+
+If you cancel the save dialog, the popup shows "Save cancelled."
