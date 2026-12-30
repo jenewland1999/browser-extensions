@@ -1,17 +1,52 @@
 export type ViewportCapturePhase = "single" | "first" | "middle" | "last";
 
-// executeScript serialises each function separately. Share restoration state only
-// in the extension's isolated world, never in page-controlled data attributes.
-type CaptureWindow = Window & { screenshotStyles?: Map<HTMLElement, string | null> };
+// executeScript serialises each function separately, so both functions below
+// must be self-contained. They share restoration callbacks only in the
+// extension's isolated world, never in page-controlled data attributes.
+type CaptureWindow = Window & { screenshotStyles?: Map<HTMLElement, () => void> };
 
 export function setViewportElementsForCapture(phase: ViewportCapturePhase): void {
   const styles = ((window as CaptureWindow).screenshotStyles ??= new Map());
-  // Chromium resolves unused fixed insets to pixel values. Use rendered
-  // bounds so tall rails stay with the header even when they touch the bottom.
-  const isFooter = (element: HTMLElement): boolean => {
-    const rect = element.getBoundingClientRect();
-    const height = window.innerHeight;
-    return rect.height < height * 0.75 && rect.bottom >= height - Math.max(64, height * 0.25);
+
+  // Save only the properties the extension overrides, so style changes the page
+  // makes during capture survive the restore.
+  const hold = (element: HTMLElement, applied: Record<string, string>, apply: () => void): void => {
+    const originals = Object.keys(applied).map((name) => ({
+      name,
+      value: element.style.getPropertyValue(name),
+      priority: element.style.getPropertyPriority(name),
+    }));
+    apply();
+    styles.set(element, () => {
+      for (const { name, value, priority } of originals) {
+        // The page replaced our override during capture. Leave its value alone.
+        if (
+          element.style.getPropertyValue(name) !== applied[name] ||
+          element.style.getPropertyPriority(name) !== "important"
+        ) {
+          continue;
+        }
+        if (value) {
+          element.style.setProperty(name, value, priority);
+        } else {
+          element.style.removeProperty(name);
+        }
+      }
+      if (element.getAttribute("style") === "") {
+        element.removeAttribute("style");
+      }
+    });
+  };
+
+  // Chromium resolves unused fixed insets to pixels in getComputedStyle, but
+  // computedStyleMap keeps the authored `auto`. A fixed box anchored only to the
+  // bottom edge is a footer. Top-anchored boxes, side rails and boxes anchored
+  // to both edges belong to the first screen.
+  const isAuto = (element: HTMLElement, property: "top" | "bottom"): boolean => {
+    const value = element.computedStyleMap?.().get(property);
+    return value === undefined
+      ? getComputedStyle(element)[property] === "auto"
+      : String(value) === "auto";
   };
 
   for (const element of document.querySelectorAll<HTMLElement>("body *")) {
@@ -23,41 +58,29 @@ export function setViewportElementsForCapture(phase: ViewportCapturePhase): void
     if (position === "sticky") {
       // Without an inset, sticky boxes keep their in-flow position and stacking context.
       if (phase !== "single" && !styles.has(element)) {
-        styles.set(element, element.getAttribute("style"));
-        element.style.setProperty("inset", "auto", "important");
+        hold(element, { top: "auto", right: "auto", bottom: "auto", left: "auto" }, () =>
+          element.style.setProperty("inset", "auto", "important"),
+        );
       }
       continue;
     }
-    if (phase === "single" || (isFooter(element) ? phase === "last" : phase === "first")) {
-      const style = styles.get(element);
-      if (style === undefined) {
-        continue;
-      }
-      if (style === null) {
-        element.removeAttribute("style");
-      } else {
-        element.setAttribute("style", style);
-      }
+    const footer = isAuto(element, "top") && !isAuto(element, "bottom");
+    if (phase === "single" || (footer ? phase === "last" : phase === "first")) {
+      styles.get(element)?.();
       styles.delete(element);
     } else if (!styles.has(element)) {
-      styles.set(element, element.getAttribute("style"));
-      element.style.setProperty("transition", "none", "important");
-      element.style.setProperty("opacity", "0", "important");
+      hold(element, { transition: "none", opacity: "0" }, () => {
+        element.style.setProperty("transition", "none", "important");
+        element.style.setProperty("opacity", "0", "important");
+      });
     }
   }
 }
 
 export function restoreViewportElements(): void {
   const scope = window as CaptureWindow;
-  if (!scope.screenshotStyles) {
-    return;
-  }
-  for (const [element, style] of scope.screenshotStyles) {
-    if (style === null) {
-      element.removeAttribute("style");
-    } else {
-      element.setAttribute("style", style);
-    }
+  for (const restore of scope.screenshotStyles?.values() ?? []) {
+    restore();
   }
   delete scope.screenshotStyles;
 }

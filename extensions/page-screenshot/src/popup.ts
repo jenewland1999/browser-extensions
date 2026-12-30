@@ -151,16 +151,32 @@ void Promise.all([loadSettings().then(checkHeight), chrome.commands.getAll()]).t
   },
 );
 
+function showDownloadOutcome(outcome: { cancelled?: boolean; error?: string }): void {
+  status.classList.toggle("error", !outcome.cancelled);
+  status.textContent = outcome.cancelled
+    ? "Save cancelled."
+    : (outcome.error ?? "Screenshot failed.");
+}
+
+// A save can be cancelled or fail after the capture finished.
+chrome.runtime.onMessage.addListener((message: { type?: string }, sender) => {
+  if (sender.id === chrome.runtime.id && message?.type === "download-result") {
+    showDownloadOutcome(message as { cancelled?: boolean; error?: string });
+  }
+  return false;
+});
+
 void chrome.runtime
   .sendMessage({ type: "capture-result" })
-  .then((response: { error?: string; started?: boolean; running?: boolean }) => {
-    if (response.running) {
-      cancel.hidden = false;
-    }
-    if (response.error) {
-      status.classList.add("error");
-      status.textContent = response.error;
-    } else if (response.started) {
-      status.textContent = "Download requested.";
-    }
-  });
+  .then(
+    (response: { error?: string; started?: boolean; running?: boolean; cancelled?: boolean }) => {
+      if (response.running) {
+        cancel.hidden = false;
+      }
+      if (response.error || response.cancelled) {
+        showDownloadOutcome(response);
+      } else if (response.started) {
+        status.textContent = "Download requested.";
+      }
+    },
+  );

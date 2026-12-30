@@ -34,8 +34,8 @@
     }
   },
   "page-screenshot": {
-    "zipKiB": 17,
-    "jsKiB": 29,
+    "zipKiB": 18,
+    "jsKiB": 34,
     "access": {
       "permissions": ["activeTab", "downloads", "scripting", "storage"]
     }

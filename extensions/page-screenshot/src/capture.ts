@@ -301,6 +301,22 @@ export interface PageMetrics {
   viewportHeight: number;
   scrollX: number;
   scrollY: number;
+  /** The page scrolls inside the body while the root element stays still. */
+  bodyScroller?: boolean;
+  /** The page scrolls inside an element that cannot be captured by scrolling. */
+  innerScroller?: boolean;
+}
+
+export const innerScrollMessage = "This page scrolls inside an element. Use Viewport.";
+
+export type DownloadOutcome = { cancelled: true } | { error: string };
+
+/** Maps the error code of an interrupted download to a message for the popup. */
+export function describeDownloadInterruption(code: string | undefined): DownloadOutcome {
+  if (code === "USER_CANCELED") {
+    return { cancelled: true };
+  }
+  return { error: `The file could not be saved${code ? ` (${code})` : ""}.` };
 }
 
 export interface CaptureTile {

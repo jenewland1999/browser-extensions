@@ -9,6 +9,7 @@ import {
   captureLimits,
   createCaptureTiles,
   createFilename,
+  describeDownloadInterruption,
   getCaptureTilePhase,
   normalizeCaptureMetrics,
   getScaledCaptureTile,
@@ -39,16 +40,16 @@ test("keeps the popup inside Chrome's action surface", async () => {
   const bodyLayout = popupCss.match(/body \{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(htmlLayout, /width: 360px/);
   assert.match(htmlLayout, /height: 580px/);
-  assert.match(htmlLayout, /overflow: hidden/);
+  assert.match(htmlLayout, /overflow-y: auto/);
   assert.match(bodyLayout, /width: 360px/);
-  assert.match(bodyLayout, /height: 580px/);
-  assert.match(bodyLayout, /overflow-y: auto/);
+  // One scroll container only. A second one shows two scrollbars at 200% zoom.
+  assert.doesNotMatch(bodyLayout, /overflow|height/);
 });
 
 test("hides bottom overlays before the first scroll", async () => {
   const background = await readFile("dist/background.js", "utf8");
   const initialHide = background.indexOf('setViewportElementsForCapture, ["first"]');
-  const firstScroll = background.indexOf("scrollPage, [tile.scrollX, tile.scrollY]");
+  const firstScroll = background.search(/scrollPage,\s*\[\s*tile\.scrollX,\s*tile\.scrollY/);
   assert.ok(initialHide >= 0);
   assert.ok(firstScroll >= 0);
   assert.ok(initialHide < firstScroll);
@@ -158,55 +159,58 @@ test("ignores sub-pixel horizontal overflow from fractional zoom", () => {
   );
 });
 
+interface StyleEntry {
+  value: string;
+  priority: string;
+}
+
 function createViewportElement({
   position,
   top,
   bottom,
-  left,
-  right,
   rect,
-  style = null,
+  style = {},
 }: {
   position: string;
+  /** Authored values. Chromium reports resolved pixels from getComputedStyle. */
   top: string;
   bottom: string;
-  left: string;
-  right: string;
   rect: Pick<DOMRect, "top" | "bottom" | "left" | "right" | "height">;
-  style?: string | null;
+  style?: Record<string, string>;
 }) {
-  let styleAttribute = style;
-  const attributes = new Set(style === null ? [] : ["style"]);
-
+  const properties = new Map<string, StyleEntry>(
+    Object.entries(style).map(([name, value]) => [name, { value, priority: "" }]),
+  );
+  const longhands = ["top", "right", "bottom", "left"];
   const element = {
-    computedStyle: { position, top, bottom, left, right },
+    computedStyle: {
+      position,
+      top: top === "auto" ? `${rect.top}px` : top,
+      bottom: bottom === "auto" ? `${800 - rect.bottom}px` : bottom,
+    },
+    computedStyleMap: () => ({ get: (name: string) => (name === "top" ? top : bottom) }),
     style: {
-      setProperty(name: string, value: string, priority: string) {
-        styleAttribute = `${styleAttribute ?? ""}${styleAttribute ? "; " : ""}${name}: ${value}${priority ? ` !${priority}` : ""}`;
-        attributes.add("style");
+      setProperty(name: string, value: string, priority = "") {
+        for (const key of name === "inset" ? longhands : [name]) {
+          properties.set(key, { value, priority });
+        }
+      },
+      getPropertyValue: (name: string) => properties.get(name)?.value ?? "",
+      getPropertyPriority: (name: string) => properties.get(name)?.priority ?? "",
+      removeProperty(name: string) {
+        properties.delete(name);
       },
     },
     getAttribute(name: string) {
-      return name === "style" ? styleAttribute : null;
-    },
-    setAttribute(name: string, value: string) {
-      if (name === "style") {
-        styleAttribute = value;
-        attributes.add("style");
+      if (name !== "style" || properties.size === 0) {
+        return null;
       }
+      return [...properties]
+        .map(([key, entry]) => `${key}: ${entry.value}${entry.priority ? " !important" : ""}`)
+        .join("; ");
     },
-    removeAttribute(name: string) {
-      if (name === "style") {
-        styleAttribute = null;
-        attributes.delete("style");
-      }
-    },
-    hasAttribute(name: string) {
-      if (name === "data-page-screenshot-hidden") {
-        return styleAttribute?.includes("opacity: 0 !important") ?? false;
-      }
-      return attributes.has(name);
-    },
+    removeAttribute() {},
+    isHidden: () => properties.get("opacity")?.value === "0",
     getBoundingClientRect() {
       return rect;
     },
@@ -214,123 +218,160 @@ function createViewportElement({
   return element;
 }
 
-test("handles viewport elements on all edges and restores their styles", () => {
-  const top = createViewportElement({
-    position: "fixed",
-    top: "0px",
-    // Chromium resolves YouTube's unused bottom inset to the remaining viewport space.
-    bottom: "521px",
-    left: "auto",
-    right: "auto",
-    rect: { top: 0, bottom: 48, left: 0, right: 1280, height: 48 },
-    style: "color: red",
-  });
-  const stickyTop = createViewportElement({
-    position: "sticky",
-    top: "0px",
-    bottom: "auto",
-    left: "auto",
-    right: "auto",
-    rect: { top: 0, bottom: 56, left: 0, right: 1280, height: 56 },
-  });
-  const bottom = createViewportElement({
-    position: "fixed",
-    top: "760px",
-    bottom: "0px",
-    left: "0px",
-    right: "0px",
-    rect: { top: 760, bottom: 800, left: 0, right: 1280, height: 40 },
-    style: "background: black",
-  });
-  const left = createViewportElement({
-    position: "fixed",
-    top: "0px",
-    bottom: "0px",
-    left: "0px",
-    right: "auto",
-    rect: { top: 0, bottom: 800, left: 0, right: 240, height: 800 },
-  });
-  const offsetLeftRail = createViewportElement({
-    position: "fixed",
-    top: "56px",
-    bottom: "0px",
-    left: "0px",
-    right: "1040px",
-    rect: { top: 56, bottom: 800, left: 0, right: 240, height: 744 },
-  });
-  const right = createViewportElement({
-    position: "fixed",
-    top: "0px",
-    bottom: "0px",
-    left: "auto",
-    right: "0px",
-    rect: { top: 0, bottom: 800, left: 1040, right: 1280, height: 800 },
-  });
-  const staticElement = createViewportElement({
-    position: "static",
-    top: "auto",
-    bottom: "auto",
-    left: "auto",
-    right: "auto",
-    rect: { top: 100, bottom: 200, left: 100, right: 200, height: 100 },
-  });
-  const elements = [top, stickyTop, bottom, left, offsetLeftRail, right, staticElement];
-  const originalStyles = elements.map((element) => element.getAttribute("style"));
+// executeScript serialises only the function body. Rebuild each function without
+// the module scope to prove it needs nothing else.
+function isolated<T>(fn: T): T {
+  return new Function(`return (${String(fn)})`)() as T;
+}
+
+const setForCapture = isolated(setViewportElementsForCapture);
+const restoreAfterCapture = isolated(restoreViewportElements);
+
+function withViewportElements(
+  elements: ReturnType<typeof createViewportElement>[],
+  run: () => void,
+): void {
   const previousDocument = globalThis.document;
   const previousWindow = globalThis.window;
   const previousGetComputedStyle = globalThis.getComputedStyle;
   Object.assign(globalThis, {
-    document: {
-      querySelectorAll: (selector: string) =>
-        selector === "body *"
-          ? elements
-          : elements.filter((element) => element.hasAttribute("data-page-screenshot-hidden")),
-    },
+    document: { querySelectorAll: () => elements },
     window: { innerWidth: 1280, innerHeight: 800 },
-    getComputedStyle: (element: typeof top) => element.computedStyle,
+    getComputedStyle: (element: (typeof elements)[number]) => element.computedStyle,
   });
-
   try {
-    setViewportElementsForCapture("first");
-    assert.equal(top.hasAttribute("data-page-screenshot-hidden"), false);
-    assert.match(stickyTop.getAttribute("style") ?? "", /inset: auto !important/);
-    assert.equal(bottom.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(left.hasAttribute("data-page-screenshot-hidden"), false);
-    assert.equal(offsetLeftRail.hasAttribute("data-page-screenshot-hidden"), false);
-    assert.equal(right.hasAttribute("data-page-screenshot-hidden"), false);
-    assert.equal(staticElement.hasAttribute("data-page-screenshot-hidden"), false);
-
-    setViewportElementsForCapture("middle");
-    assert.equal(top.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.match(stickyTop.getAttribute("style") ?? "", /inset: auto !important/);
-    assert.equal(bottom.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(left.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(offsetLeftRail.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(right.hasAttribute("data-page-screenshot-hidden"), true);
-
-    setViewportElementsForCapture("last");
-    assert.equal(top.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.match(stickyTop.getAttribute("style") ?? "", /inset: auto !important/);
-    assert.equal(bottom.hasAttribute("data-page-screenshot-hidden"), false);
-    assert.equal(bottom.getAttribute("style"), "background: black");
-    assert.equal(left.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(offsetLeftRail.hasAttribute("data-page-screenshot-hidden"), true);
-    assert.equal(right.hasAttribute("data-page-screenshot-hidden"), true);
-
-    restoreViewportElements();
-    assert.deepEqual(
-      elements.map((element) => element.getAttribute("style")),
-      originalStyles,
-    );
-    assert.equal(
-      elements.some((element) => element.hasAttribute("data-page-screenshot-hidden")),
-      false,
-    );
+    run();
   } finally {
     globalThis.document = previousDocument;
     globalThis.window = previousWindow;
     globalThis.getComputedStyle = previousGetComputedStyle;
   }
+}
+
+test("handles viewport elements on all edges and restores their styles", () => {
+  const top = createViewportElement({
+    position: "fixed",
+    top: "0px",
+    bottom: "auto",
+    rect: { top: 0, bottom: 48, left: 0, right: 1280, height: 48 },
+    style: { color: "red" },
+  });
+  const stickyTop = createViewportElement({
+    position: "sticky",
+    top: "0px",
+    bottom: "auto",
+    rect: { top: 0, bottom: 56, left: 0, right: 1280, height: 56 },
+  });
+  const stickyRight = createViewportElement({
+    position: "sticky",
+    top: "auto",
+    bottom: "auto",
+    rect: { top: 100, bottom: 200, left: 1100, right: 1280, height: 100 },
+    style: { right: "10px" },
+  });
+  const bottom = createViewportElement({
+    position: "fixed",
+    top: "auto",
+    bottom: "0px",
+    rect: { top: 760, bottom: 800, left: 0, right: 1280, height: 40 },
+    style: { background: "black" },
+  });
+  const sideRail = createViewportElement({
+    position: "fixed",
+    top: "200px",
+    bottom: "auto",
+    rect: { top: 200, bottom: 500, left: 1220, right: 1280, height: 300 },
+  });
+  const left = createViewportElement({
+    position: "fixed",
+    top: "0px",
+    bottom: "0px",
+    rect: { top: 0, bottom: 800, left: 0, right: 240, height: 800 },
+  });
+  const staticElement = createViewportElement({
+    position: "static",
+    top: "auto",
+    bottom: "auto",
+    rect: { top: 100, bottom: 200, left: 100, right: 200, height: 100 },
+  });
+  const elements = [top, stickyTop, stickyRight, bottom, sideRail, left, staticElement];
+  const originalStyles = elements.map((element) => element.getAttribute("style"));
+
+  withViewportElements(elements, () => {
+    setForCapture("first");
+    assert.equal(top.isHidden(), false);
+    assert.match(stickyTop.getAttribute("style") ?? "", /top: auto !important/);
+    assert.match(stickyRight.getAttribute("style") ?? "", /right: auto !important/);
+    assert.equal(bottom.isHidden(), true);
+    assert.equal(sideRail.isHidden(), false, "a side rail is not a footer");
+    assert.equal(left.isHidden(), false);
+    assert.equal(staticElement.isHidden(), false);
+
+    setForCapture("middle");
+    assert.equal(top.isHidden(), true);
+    assert.equal(bottom.isHidden(), true);
+    assert.equal(sideRail.isHidden(), true);
+    assert.equal(left.isHidden(), true);
+
+    setForCapture("last");
+    assert.equal(top.isHidden(), true);
+    assert.equal(bottom.isHidden(), false);
+    assert.equal(bottom.getAttribute("style"), "background: black");
+    assert.equal(sideRail.isHidden(), true);
+    assert.equal(left.isHidden(), true);
+
+    restoreAfterCapture();
+    assert.deepEqual(
+      elements.map((element) => element.getAttribute("style")),
+      originalStyles,
+    );
+    assert.equal(stickyRight.style.getPropertyValue("right"), "10px");
+  });
+});
+
+test("keeps style changes the page makes during capture", () => {
+  const fixed = createViewportElement({
+    position: "fixed",
+    top: "0px",
+    bottom: "auto",
+    rect: { top: 0, bottom: 48, left: 0, right: 1280, height: 48 },
+    style: { color: "red", opacity: "0.5" },
+  });
+  const sticky = createViewportElement({
+    position: "sticky",
+    top: "0px",
+    bottom: "auto",
+    rect: { top: 0, bottom: 56, left: 0, right: 1280, height: 56 },
+    style: { top: "4px" },
+  });
+
+  withViewportElements([fixed, sticky], () => {
+    setForCapture("middle");
+    assert.equal(fixed.isHidden(), true);
+    // The page changes an unrelated property and takes over the opacity.
+    fixed.style.setProperty("color", "blue");
+    sticky.style.setProperty("background", "green");
+    restoreAfterCapture();
+    assert.equal(fixed.style.getPropertyValue("color"), "blue");
+    assert.equal(fixed.style.getPropertyValue("opacity"), "0.5");
+    assert.equal(sticky.style.getPropertyValue("background"), "green");
+    assert.equal(sticky.style.getPropertyValue("top"), "4px");
+
+    setForCapture("middle");
+    fixed.style.setProperty("opacity", "0.9");
+    restoreAfterCapture();
+    assert.equal(fixed.style.getPropertyValue("opacity"), "0.9");
+  });
+});
+
+test("describes interrupted downloads", () => {
+  assert.deepEqual(describeDownloadInterruption("USER_CANCELED"), { cancelled: true });
+  assert.deepEqual(describeDownloadInterruption("DISK_FULL"), {
+    error: "The file could not be saved (DISK_FULL).",
+  });
+  assert.deepEqual(describeDownloadInterruption(undefined), {
+    error: "The file could not be saved.",
+  });
 });
 
 test("rejects invalid page metrics before creating tiles", () => {
