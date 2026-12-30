@@ -1,5 +1,9 @@
 # Reading List Manager changelog
 
+## 1.4.1
+
+- Default deletion to Cancel, count skipped links and recognise uppercase read flags (#55).
+
 ## 1.4.0
 
 - Read bookmark HTML in an inert template and warn before deleting entries on synced devices.
