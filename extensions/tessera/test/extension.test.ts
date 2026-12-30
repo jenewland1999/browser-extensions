@@ -394,7 +394,8 @@ test("uses a reviewed import dialog and independent export switches", async () =
   assert.match(script, /import-tree-url/);
   assert.match(script, /importCandidateData/);
   assert.match(script, /This replaces all groups and links currently in your grid\./);
-  assert.match(script, /formatImportNodeSummary\(sections\)/);
+  assert.match(script, /formatImportNodeSummary\(sections, "0 groups · 0 links"\)/);
+  assert.match(script, /not recognised and will be left out/);
   assert.match(script, /This JSON is not a Tessera or Structured Start Tab export/);
 });
 
@@ -921,4 +922,29 @@ test("help uses the enforced nesting limit", async () => {
   assert.match(html, /id="help-max-depth"/);
   assert.match(script, /helpMaxDepth\.textContent = String\(MAX_DEPTH\)/);
   assert.doesNotMatch(html, /six levels/i);
+});
+
+test("restores keyboard focus when panels and the tour change", async () => {
+  const script = await readFile("dist/newtab.js", "utf8");
+  const close = script.slice(
+    script.indexOf("function closePanel"),
+    script.indexOf("function faviconUrl"),
+  );
+  // Item control by id first, then the gear, then something visible in the canvas.
+  assert.match(close, /itemControl\(returnId\)/);
+  assert.ok(close.indexOf("itemControl(returnId)") < close.indexOf("settingsButton,"));
+  assert.match(close, /isVisible/);
+  assert.match(
+    script,
+    /panel\.classList\.contains\("open"\) && !document\.querySelector\("dialog\[open\]"\)/,
+  );
+  assert.match(script, /renderGuide\(welcome, "back"\)/);
+  assert.match(
+    script,
+    /id="guide-status" class="visually-hidden" role="status" aria-live="polite"/,
+  );
+  assert.match(
+    script.slice(script.indexOf("data-welcome='create'")),
+    /addSection\(\);\s*panel\.querySelector\("input\[name=name\]"\)\?\.focus\(\)/,
+  );
 });

@@ -1,5 +1,9 @@
 import { Reader } from "./leveldb.js";
 
+export function countLabel(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 // Chromium saved_tab_group_data.proto wraps saved_tab_group_specifics.proto.
 function fields(bytes: Uint8Array) {
   const input = new Reader(bytes);
