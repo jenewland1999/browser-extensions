@@ -1,5 +1,5 @@
 import { savedRecords } from "./leveldb.js";
-import { readGroups } from "./groups.js";
+import { countLabel, readGroups } from "./groups.js";
 
 const folder = document.querySelector("input")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -27,8 +27,8 @@ folder.addEventListener("change", async () => {
     const { groups, skipped, orphaned } = readGroups(await savedRecords(files));
     const urls = groups.flatMap((group) => group.tabs.map((tab) => tab.url));
     const warnings = [
-      orphaned ? `Excluded ${orphaned} tabs without a saved group.` : "",
-      skipped ? `Skipped ${skipped} unreadable records.` : "",
+      orphaned ? `Excluded ${countLabel(orphaned, "tab")} without a saved group.` : "",
+      skipped ? `Skipped ${countLabel(skipped, "unreadable record")}.` : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -38,7 +38,8 @@ folder.addEventListener("change", async () => {
         warnings;
       return;
     }
-    status.textContent = `${groups.length} groups · ${urls.length} URLs` + " " + warnings;
+    status.textContent =
+      `${countLabel(groups.length, "group")} · ${countLabel(urls.length, "URL")} ${warnings}`.trim();
     for (const group of groups) {
       const details = document.createElement("details");
       const summary = document.createElement("summary");
@@ -64,7 +65,8 @@ folder.addEventListener("change", async () => {
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(urls.join("\n"));
-        status.textContent = `Copied ${urls.length} URLs from ${groups.length} groups. ${warnings}`;
+        status.textContent =
+          `Copied ${countLabel(urls.length, "URL")} from ${countLabel(groups.length, "group")}. ${warnings}`.trim();
       } catch {
         status.textContent = "Clipboard unavailable. Save the grouped JSON instead. " + warnings;
       }

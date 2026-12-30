@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { readGroups } from "#built/groups.js";
+import { countLabel, readGroups } from "#built/groups.js";
 import { savedRecords } from "#built/leveldb.js";
 
 test("requires no access to browser data or websites", async () => {
@@ -185,4 +185,11 @@ test("rejects damaged table blocks, footer and file lengths", async () => {
   footer.writeUInt8(footer.readUInt8(footer.length - 1) ^ 1, footer.length - 1);
   await assert.rejects(savedRecords(snapshot(footer)), /Invalid table magic/);
   await assert.rejects(savedRecords(snapshot(table.subarray(1))), /Incorrect table size/);
+});
+
+test("pluralises group and URL counts", () => {
+  assert.equal(countLabel(1, "group"), "1 group");
+  assert.equal(countLabel(2, "URL"), "2 URLs");
+  assert.equal(countLabel(0, "group"), "0 groups");
+  assert.equal(`${countLabel(1, "group")} · ${countLabel(2, "URL")}`, "1 group · 2 URLs");
 });

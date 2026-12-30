@@ -152,6 +152,8 @@ interface ImportCandidate {
   fileName: string;
   source: ImportSource;
   sections?: SectionNode[];
+  /** Entries in the file that were not recognised and are left out of the import. */
+  ignored?: number;
   settings?: TesseraSettings;
 }
 
@@ -419,6 +421,10 @@ function enhanceSelects(root: ParentNode = document): void {
       if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"].includes(event.key)) {
         return;
       }
+      // Let Escape reach the panel when the list is already closed.
+      if (event.key === "Escape" && list.hidden) {
+        return;
+      }
       event.preventDefault();
       if (event.key === "Escape") {
         close();
@@ -667,10 +673,38 @@ function openPanel(id?: string): void {
   repositionAnchoredToolbar();
 }
 
+function isVisible(element: HTMLElement | null | undefined): element is HTMLElement {
+  return (
+    !!element &&
+    !element.closest("[hidden], [inert]") &&
+    element.getClientRects().length > 0 &&
+    getComputedStyle(element).visibility !== "hidden"
+  );
+}
+
+// The control for an item. Sections have an Edit button. Link tiles open the inspector.
+function itemControl(id: string): HTMLElement | null {
+  const item = canvas.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+  return (
+    item?.querySelector<HTMLElement>(
+      item.dataset["type"] === "link" ? ".link-tile" : "[data-action='edit']",
+    ) ?? null
+  );
+}
+
+function itemIdOf(element: Element | null): string | undefined {
+  return element?.closest<HTMLElement>("[data-id]")?.dataset["id"];
+}
+
 function closePanel(): void {
-  if (panel.contains(document.activeElement)) {
-    settingsButton.focus();
-  }
+  const active = document.activeElement;
+  // Render rebuilds the canvas, so remember which control had focus.
+  const returnId = panel.contains(active)
+    ? selectedId
+    : canvas.contains(active)
+      ? itemIdOf(active)
+      : undefined;
+  const hadFocus = panel.contains(active) || canvas.contains(active);
   panel.inert = true;
   panel.classList.remove("open");
   document.body.classList.remove("inspector-open");
@@ -679,6 +713,16 @@ function closePanel(): void {
   selectedId = undefined;
   render(true);
   repositionAnchoredToolbar();
+  if (!hadFocus) {
+    return;
+  }
+  const target = [
+    returnId ? itemControl(returnId) : null,
+    settingsButton,
+    canvas.querySelector<HTMLElement>("[data-empty='link']"),
+    canvas.querySelector<HTMLElement>("button:not([disabled])"),
+  ].find(isVisible);
+  target?.focus();
 }
 
 function faviconUrl(url: string): string {
@@ -1052,7 +1096,8 @@ function render(skipEditor = false): void {
         </div>
         <div class="welcome-choices" ${welcomeChoicesOpen ? "" : "hidden"}><button class="primary-button" data-welcome="create" type="button">${icon("panel-top", 16)} Create from scratch</button><button class="secondary-button" data-welcome="import" type="button">${icon("upload", 16)} Import JSON</button></div>
       </div>
-      <div class="guide" ${guideStep < 0 ? "hidden" : ""}></div>`;
+      <div class="guide" ${guideStep < 0 ? "hidden" : ""}></div>
+      <p id="guide-status" class="visually-hidden" role="status" aria-live="polite"></p>`;
     welcome
       .querySelector<HTMLButtonElement>("[data-welcome='create']")
       ?.addEventListener("click", () => {
@@ -1062,6 +1107,7 @@ function render(skipEditor = false): void {
         closeMoreMenu();
         completeOnboarding();
         addSection();
+        panel.querySelector<HTMLInputElement>("input[name=name]")?.focus();
       });
     welcome
       .querySelector<HTMLButtonElement>("[data-welcome='guide']")
@@ -1124,7 +1170,7 @@ const GUIDE_STEPS = [
   },
 ] as const;
 
-function renderGuide(welcome: HTMLElement): void {
+function renderGuide(welcome: HTMLElement, focus: "next" | "back" = "next"): void {
   const guide = welcome.querySelector<HTMLElement>(".guide");
   if (!guide || guideStep < 0) {
     return;
@@ -1142,7 +1188,12 @@ function renderGuide(welcome: HTMLElement): void {
   const next = guide.querySelector<HTMLButtonElement>("[data-guide=next]")!;
   next.setAttribute("aria-describedby", "guide-description");
   guide.querySelector(".guide-copy")!.id = "guide-description";
-  next.focus();
+  const back = guide.querySelector<HTMLButtonElement>("[data-guide=back]")!;
+  (focus === "back" && !back.disabled ? back : next).focus();
+  const announcement = welcome.querySelector<HTMLElement>("#guide-status");
+  if (announcement) {
+    announcement.textContent = `Step ${guideStep + 1} of ${GUIDE_STEPS.length}: ${step.title}. ${step.body}`;
+  }
   guide.querySelector<HTMLButtonElement>("[data-guide='skip']")?.addEventListener("click", () => {
     completeOnboarding();
     guideStep = -1;
@@ -1151,7 +1202,7 @@ function renderGuide(welcome: HTMLElement): void {
   });
   guide.querySelector<HTMLButtonElement>("[data-guide='back']")?.addEventListener("click", () => {
     guideStep -= 1;
-    renderGuide(welcome);
+    renderGuide(welcome, "back");
   });
   guide.querySelector<HTMLButtonElement>("[data-guide='next']")?.addEventListener("click", () => {
     if (guideStep === GUIDE_STEPS.length - 1) {
@@ -2260,6 +2311,22 @@ function parseImportedSettings(input: unknown, sections: SectionNode[]): StartPa
   return parseImport({ ...source, version: 1, sections });
 }
 
+function countRawImportNodes(nodes: unknown, key: "children" | "content"): number {
+  if (!Array.isArray(nodes)) {
+    return 0;
+  }
+  return nodes.reduce<number>(
+    (count, node) => count + 1 + countRawImportNodes(asRecord(node)?.[key], key),
+    0,
+  );
+}
+
+function ignoredImportWarning(ignored = 0): string {
+  return ignored > 0
+    ? ` · ${ignored} ${ignored === 1 ? "entry was" : "entries were"} not recognised and will be left out.`
+    : "";
+}
+
 function hasPlaceholder(nodes: Node[]): boolean {
   return nodes.some((node) =>
     node.type === "link" ? node.url === "https://" : hasPlaceholder(node.children),
@@ -2291,6 +2358,13 @@ function inspectImport(input: unknown, fileName: string): ImportCandidate {
   const candidate: ImportCandidate = { fileName: fileName || "Pasted JSON", source };
   if (sections !== undefined) {
     candidate.sections = sections;
+    const key = Array.isArray(input) ? "content" : "children";
+    const received = countRawImportNodes(
+      Array.isArray(input) ? input : inputRecord?.["sections"],
+      key,
+    );
+    const kept = countImportSections(sections) + countImportLinks(sections);
+    candidate.ignored = Math.max(0, received - kept);
   }
   if (settings !== undefined) {
     candidate.settings = settings;
@@ -2346,7 +2420,7 @@ function countImportLinks(nodes: Node[]): number {
   );
 }
 
-function formatImportNodeSummary(nodes: Node[]): string {
+function formatImportNodeSummary(nodes: Node[], emptyLabel = "Empty group"): string {
   const groups = countImportSections(nodes);
   const links = countImportLinks(nodes);
   const parts = [];
@@ -2356,7 +2430,7 @@ function formatImportNodeSummary(nodes: Node[]): string {
   if (links > 0) {
     parts.push(`${links} ${links === 1 ? "link" : "links"}`);
   }
-  return parts.join(" · ") || "Empty group";
+  return parts.join(" · ") || emptyLabel;
 }
 
 function appendImportTree(nodes: Node[], container: HTMLElement): void {
@@ -2477,13 +2551,14 @@ function showImportCandidate(candidate: ImportCandidate): void {
   importFileName.textContent = candidate.fileName;
   const parts = [];
   if (candidate.sections !== undefined) {
-    const summary = formatImportNodeSummary(candidate.sections);
+    const summary = formatImportNodeSummary(candidate.sections, "0 groups · 0 links");
     parts.push(summary);
     importItemsCount.textContent =
       summary +
       (hasPlaceholder(candidate.sections)
         ? " · Missing or unsupported URLs will use https:// placeholders."
-        : "");
+        : "") +
+      ignoredImportWarning(candidate.ignored);
     renderImportItemsPreview(candidate.sections);
   }
   if (candidate.settings) {
@@ -2598,7 +2673,7 @@ async function importCandidateData(
   data = selection.settings ? { ...candidate.settings!, sections } : { ...data, sections };
   const imported = [];
   if (selection.items) {
-    imported.push(formatImportNodeSummary(sections));
+    imported.push(formatImportNodeSummary(sections, "0 groups · 0 links"));
   }
   if (selection.settings) {
     imported.push("app settings");
@@ -2897,7 +2972,7 @@ confirmImportButton.addEventListener("click", async () => {
     selection.items &&
     data.sections.length > 0 &&
     !window.confirm(
-      "Import groups and links? This replaces all groups and links currently in your grid.",
+      `Import groups and links? This replaces all groups and links currently in your grid.${ignoredImportWarning(candidate.ignored).replace(" · ", "\n\n")}`,
     )
   ) {
     return;
@@ -3003,11 +3078,13 @@ document.addEventListener("pointerdown", (event) => {
   }
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") {
+  // Open drop-down lists handle their own Escape and prevent the default.
+  if (event.key !== "Escape" || event.defaultPrevented) {
     return;
   }
   closeMoreMenu();
-  if (selectedId !== undefined) {
+  // Native dialogs handle their own Escape.
+  if (panel.classList.contains("open") && !document.querySelector("dialog[open]")) {
     closePanel();
   }
 });
