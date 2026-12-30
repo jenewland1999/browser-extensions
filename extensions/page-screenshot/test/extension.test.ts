@@ -10,6 +10,7 @@ import {
   createCaptureTiles,
   createFilename,
   getCaptureTilePhase,
+  normalizeCaptureMetrics,
   getScaledCaptureTile,
   validateFullPage,
   outputScale,
@@ -108,6 +109,53 @@ test("assigns the correct visibility phase to each capture tile", () => {
   assert.equal(getCaptureTilePhase(1, 3), "middle");
   assert.equal(getCaptureTilePhase(2, 3), "last");
   assert.throws(() => getCaptureTilePhase(3, 3), /Invalid capture tile position/);
+});
+
+test("gives every column in a row the same visibility phase", () => {
+  const tiles = createCaptureTiles({
+    width: 2500,
+    height: 2000,
+    viewportWidth: 1000,
+    viewportHeight: 800,
+    scrollX: 0,
+    scrollY: 0,
+  });
+  const rows = tiles.at(-1)!.row + 1;
+  assert.equal(rows, 3);
+  assert.deepEqual(
+    tiles.map((tile) => `${tile.row}:${tile.x}:${getCaptureTilePhase(tile.row, rows)}`),
+    [
+      "0:0:first",
+      "0:1000:first",
+      "0:2000:first",
+      "1:0:middle",
+      "1:1000:middle",
+      "1:2000:middle",
+      "2:0:last",
+      "2:1000:last",
+      "2:2000:last",
+    ],
+  );
+});
+
+test("ignores sub-pixel horizontal overflow from fractional zoom", () => {
+  const metrics = {
+    width: 1266,
+    height: 4000,
+    viewportWidth: 1265,
+    viewportHeight: 657,
+    scrollX: 0,
+    scrollY: 0,
+  };
+  const normalized = normalizeCaptureMetrics(metrics);
+  assert.equal(normalized.width, 1265);
+  assert.ok(createCaptureTiles(normalized).every((tile) => tile.x === 0));
+  assert.equal(normalizeCaptureMetrics({ ...metrics, width: 1267 }).width, 1265);
+  assert.equal(normalizeCaptureMetrics({ ...metrics, width: 1268 }).width, 1268);
+  assert.equal(normalizeCaptureMetrics({ ...metrics, width: 1000 }).width, 1000);
+  assert.doesNotThrow(() =>
+    validateFullPage(normalizeCaptureMetrics({ ...metrics, width: 1266, height: 657 * 96 })),
+  );
 });
 
 function createViewportElement({

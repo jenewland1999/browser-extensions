@@ -27,8 +27,14 @@ const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[data-ca
 
 const cancel = requireElement<HTMLButtonElement>("#cancel");
 cancel.addEventListener("click", async () => {
-  await chrome.runtime.sendMessage({ type: "cancel" });
   cancel.hidden = true;
+  const response = (await chrome.runtime.sendMessage({ type: "cancel" })) as
+    | { cancelled?: boolean }
+    | undefined;
+  if (response?.cancelled === false) {
+    status.classList.remove("error");
+    status.textContent = "Too late to cancel. The image is already being saved.";
+  }
 });
 let capturing = false;
 let fullPageAvailable = false;

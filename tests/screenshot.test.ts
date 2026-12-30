@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-type Response = { available?: boolean; scaled?: boolean; error?: string };
+type Response = { available?: boolean; scaled?: boolean; error?: string; cancelled?: boolean };
 type Listener = (
   message: { type: string; captureType?: string },
   sender: { url: string },
@@ -68,6 +68,15 @@ test("full page checks scaled dimensions, rejects excessive growth and restores 
     height = 10000;
     assert.match((await send("capture")).error ?? "", /cancelled/);
     assert.deepEqual(scripts.slice(-2), ["restoreViewportElements", "restorePageState"]);
+    const late = await new Promise<Response>((resolve) => {
+      assert.ok(listener);
+      listener({ type: "cancel" }, { url: "popup.html" }, resolve);
+    });
+    assert.deepEqual(
+      late,
+      { cancelled: false },
+      "a cancel with no running capture reports that it was too late",
+    );
   } finally {
     Reflect.deleteProperty(globalThis, "chrome");
   }

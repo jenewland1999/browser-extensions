@@ -89,6 +89,17 @@ export function validatePageMetrics(metrics: PageMetrics): void {
   }
 }
 
+// Fractional zoom can report a page 1-2 CSS px wider than the viewport.
+// Capturing that sliver as a second column doubles the work and splits fixed overlays.
+const ignoredHorizontalOverflow = 2;
+
+export function normalizeCaptureMetrics(metrics: PageMetrics): PageMetrics {
+  const overflow = metrics.width - metrics.viewportWidth;
+  return overflow > 0 && overflow <= ignoredHorizontalOverflow
+    ? { ...metrics, width: metrics.viewportWidth }
+    : metrics;
+}
+
 export function validateFullPage(metrics: PageMetrics): void {
   validatePageMetrics(metrics);
   const count =
@@ -200,7 +211,7 @@ export function createCaptureTiles(metrics: PageMetrics): CaptureTile[] {
   const remainder = metrics.height % metrics.viewportHeight;
   const overlap = remainder ? Math.floor((metrics.viewportHeight - remainder) / 2) : 0;
 
-  for (let y = 0; y < metrics.height; y += metrics.viewportHeight) {
+  for (let y = 0, row = 0; y < metrics.height; y += metrics.viewportHeight, row += 1) {
     const final = y > 0 && y + metrics.viewportHeight >= metrics.height;
     const penultimate =
       y + metrics.viewportHeight < metrics.height &&
@@ -219,6 +230,7 @@ export function createCaptureTiles(metrics: PageMetrics): CaptureTile[] {
         scrollY,
         sourceX: x - scrollX,
         sourceY: start - scrollY,
+        row,
       });
     }
   }
@@ -292,6 +304,8 @@ export interface PageMetrics {
 }
 
 export interface CaptureTile {
+  /** Zero-based row. Overlay visibility depends on the row, not on the column. */
+  row: number;
   x: number;
   y: number;
   width: number;

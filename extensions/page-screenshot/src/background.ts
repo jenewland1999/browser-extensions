@@ -8,6 +8,7 @@ import {
   getCaptureTilePhase,
   getScaledCaptureTile,
   validateFullPage,
+  normalizeCaptureMetrics,
   outputScale,
   normalizeSettings,
   validateCanvasDimensions,
@@ -196,7 +197,7 @@ function wait(milliseconds: number): Promise<void> {
 }
 
 async function measureFullPage(tab: CaptureTabIdentity): Promise<PageMetrics> {
-  const metrics = await executeOnTab<PageMetrics>(tab.id, readPageMetrics);
+  const metrics = normalizeCaptureMetrics(await executeOnTab<PageMetrics>(tab.id, readPageMetrics));
   await verifyCaptureTab(tab);
   validateFullPage(metrics);
   return metrics;
@@ -212,18 +213,19 @@ async function captureFullPage(settings: CaptureSettings, signal: AbortSignal): 
 
   try {
     const tiles = createCaptureTiles(metrics);
+    const rows = (tiles.at(-1)?.row ?? 0) + 1;
     let scale = 1;
     let output = 1;
     let lastCaptureTime = 0;
 
-    if (tiles.length > 1) {
+    if (rows > 1) {
       // Hide bottom-attached viewport elements before the initial scroll and capture pass.
       await executeOnTab(tabId, setViewportElementsForCapture, ["first"] as never[]);
     }
 
-    for (const [index, tile] of tiles.entries()) {
+    for (const tile of tiles) {
       await executeOnTab(tabId, scrollPage, [tile.scrollX, tile.scrollY] as never[]);
-      const phase = getCaptureTilePhase(index, tiles.length);
+      const phase = getCaptureTilePhase(tile.row, rows);
       await executeOnTab(tabId, setViewportElementsForCapture, [phase] as never[]);
       await wait(Math.max(50, 600 - (Date.now() - lastCaptureTime)));
       signal.throwIfAborted();
@@ -337,8 +339,10 @@ chrome.runtime.onMessage.addListener(
       return false;
     }
     if (message.type === "cancel") {
+      // After the last check the download has already been requested and cannot be stopped.
+      const cancelled = fullPageController !== undefined;
       fullPageController?.abort(new Error("Capture cancelled."));
-      sendResponse({});
+      sendResponse({ cancelled });
       return false;
     }
     if (message.type === "capture-result") {
