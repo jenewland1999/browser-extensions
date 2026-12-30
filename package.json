@@ -9,6 +9,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint scripts tests && turbo run lint",
+    "local:extensions": "node scripts/local-extensions.ts",
     "normalize:archives": "node scripts/normalize-archives.ts",
     "smoke:chromium": "node scripts/smoke-chromium.ts",
     "test": "turbo run test:unit",
