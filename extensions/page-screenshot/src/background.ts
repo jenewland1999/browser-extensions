@@ -144,13 +144,17 @@ function readPageMetrics(): PageMetrics {
     ["auto", "scroll"].includes(getComputedStyle(body).overflowY)
   ) {
     const bounds = body.getBoundingClientRect();
+    // offsetWidth includes the body's own scrollbar, which clientWidth leaves out.
     if (
       Math.abs(body.clientHeight - root.clientHeight) <= 1 &&
       Math.abs(bounds.top) <= 1 &&
-      Math.abs(body.clientWidth - root.clientWidth) <= 1
+      Math.abs(bounds.left) <= 1 &&
+      Math.abs(body.offsetWidth - root.clientWidth) <= 1
     ) {
       metrics.bodyScroller = true;
+      metrics.width = Math.max(body.scrollWidth, body.clientWidth);
       metrics.height = body.scrollHeight;
+      metrics.viewportWidth = body.clientWidth;
       metrics.viewportHeight = body.clientHeight;
       metrics.scrollY = body.scrollTop;
     } else {
@@ -403,7 +407,8 @@ async function takeCaptureResult(): Promise<CaptureResult> {
     | DownloadOutcome
     | undefined;
   await chrome.storage.session.remove(downloadOutcomeKey);
-  const result = captureResult ?? stored;
+  // A save outcome arrives after the capture result, so it takes priority.
+  const result = stored ?? captureResult;
   captureResult = undefined;
   return { ...result };
 }
