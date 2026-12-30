@@ -1,3 +1,4 @@
+// Only sections count towards the limit. A link may sit inside a section on the last level.
 export const MAX_DEPTH = 16;
 export const MAX_ICON_DATA_URL_LENGTH = 1_000_000;
 export const MAX_BACKGROUND_DATA_URL_LENGTH = 8_000_000;
@@ -387,7 +388,7 @@ export function applySkinTone(emoji: string, tone: string): string {
 }
 
 function normalizeNode(value: unknown, depth: number): Node | undefined {
-  if (!value || typeof value !== "object" || depth > MAX_DEPTH) {
+  if (!value || typeof value !== "object" || depth > MAX_DEPTH + 1) {
     return undefined;
   }
   const input = value as Partial<Node>;
@@ -421,7 +422,7 @@ function normalizeNode(value: unknown, depth: number): Node | undefined {
       grow: grow(input.grow),
     };
   }
-  if (input.type !== "section") {
+  if (input.type !== "section" || depth > MAX_DEPTH) {
     return undefined;
   }
   const children = Array.isArray(input.children)
@@ -517,7 +518,7 @@ function legacyColor(value: unknown): Accent {
 }
 
 function convertLegacyNode(value: unknown, depth: number): Node | undefined {
-  if (!value || typeof value !== "object" || depth > MAX_DEPTH) {
+  if (!value || typeof value !== "object" || depth > MAX_DEPTH + 1) {
     return undefined;
   }
   const input = value as LegacyNode;
@@ -539,7 +540,7 @@ function convertLegacyNode(value: unknown, depth: number): Node | undefined {
       grow: grow(input.grow),
     };
   }
-  if (input.type !== "sst-panel" && input.type !== "section") {
+  if ((input.type !== "sst-panel" && input.type !== "section") || depth > MAX_DEPTH) {
     return undefined;
   }
   const children = Array.isArray(input.content)
@@ -629,11 +630,28 @@ export function nodeDepth(nodes: Node[], id: string, depth = 1): number | undefi
   return undefined;
 }
 
+/** Number of section levels in a subtree. Links add no level. */
 export function subtreeDepth(node: Node): number {
-  if (node.type === "link" || node.children.length === 0) {
-    return 1;
+  if (node.type === "link") {
+    return 0;
   }
-  return 1 + Math.max(...node.children.map(subtreeDepth));
+  return 1 + Math.max(0, ...node.children.map(subtreeDepth));
+}
+
+/** Rejects a backup with more than MAX_DEPTH section levels. Links may sit one level deeper. */
+export function checkImportDepth(nodes: unknown, key: "children" | "content", depth = 1): void {
+  if (!Array.isArray(nodes)) {
+    return;
+  }
+  for (const node of nodes) {
+    const record = node && typeof node === "object" ? (node as Record<string, unknown>) : undefined;
+    if (depth > MAX_DEPTH + 1 || (depth > MAX_DEPTH && record?.["type"] !== "link")) {
+      throw new Error(
+        `This backup exceeds the ${MAX_DEPTH}-level limit. Move nested items up before importing to avoid losing data.`,
+      );
+    }
+    checkImportDepth(record?.[key], key, depth + 1);
+  }
 }
 
 export function removeNode(nodes: Node[], id: string): Node | undefined {

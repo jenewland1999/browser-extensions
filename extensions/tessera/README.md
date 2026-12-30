@@ -4,7 +4,7 @@ Calm Chromium new tab workspace built from nested sections and link tiles.
 
 ## Features
 
-- Nested horizontal or vertical groups, limited to 16 levels
+- Nested horizontal or vertical groups, limited to 16 levels of groups (links may sit in the deepest group)
 - Recursive group collapse controls and weighted tile sizing
 - Pointer-based sorting with visible reorder and nesting placeholders
 - Automatic favicons, searchable emoji, and uploaded image icons
